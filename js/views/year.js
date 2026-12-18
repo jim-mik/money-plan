@@ -1,0 +1,77 @@
+// 1년 계획: month by month table, money in vs out chart, balances, and switches for proposed events.
+
+import { state, projection } from '../store.js';
+import { esc, fmt, money, monthLabel, sum } from '../util.js';
+import { flowBars, lines } from '../charts.js';
+import { goalStatus } from '../plan.js';
+
+export function render() {
+  const plan = state.plan;
+  const proj = projection();
+  const rows = proj.rows;
+  const labels = rows.map((r) => monthLabel(r.ym, true));
+  const cashName = (plan.pools || []).find((p) => p.kind === 'cash')?.name || '여유 자금';
+
+  const first12 = rows.slice(0, 12);
+  const inc = sum(first12, (r) => r.income), out = sum(first12, (r) => r.loan + r.fixed + r.living + r.saving);
+  const principal = sum(first12, (r) => sum(r.lines.filter((l) => l.group === 'loan'), (l) => l.principal || 0) + sum(r.lines.filter((l) => (l.group === 'sweep' && l.loanId) || (l.group === 'event' && l.kind === 'prepay' && l.on)), (l) => l.amount));
+  const saved = sum(first12, (r) => sum(r.lines.filter((l) => l.group === 'saving'), (l) => l.amount) + sum(r.lines.filter((l) => l.group === 'sweep' && l.pool), (l) => l.amount));
+
+  let h = `<h1>1년 계획 <small>${monthLabel(rows[0].ym)} 부터 ${rows.length}개월</small></h1>`;
+  h += `<div class="cards">
+    <div class="card"><div class="cl">12개월 수입</div><div class="cv">${money(inc)}</div><div class="cn">월 평균 ${fmt(inc / 12)}만</div></div>
+    <div class="card"><div class="cl">12개월 정기 지출</div><div class="cv">${money(out)}</div><div class="cn">월 평균 ${fmt(out / 12)}만</div></div>
+    <div class="card"><div class="cl">빚 줄이기</div><div class="cv">${money(principal)}</div><div class="cn">원금 상환 + 미리 갚기</div></div>
+    <div class="card"><div class="cl">모으기</div><div class="cv">${money(saved)}</div><div class="cn">저축 + 비상금 + 투자</div></div>
+  </div>`;
+  const neg = rows.filter((r) => r.cashEnd < 0);
+  if (neg.length) h += `<div class="box warn">${neg.map((r) => monthLabel(r.ym, true)).join(', ')}에 ${esc(cashName)}이 모자란다.</div>`;
+
+  // proposals
+  const props = (plan.events || []).filter((e) => e.proposal);
+  if (props.length) {
+    h += '<h2>제안 켜고 끄기 <small>결정 전 일정</small></h2><div class="list">';
+    for (const e of props) h += `<label class="sw"><input type="checkbox" data-ev="${esc(e.id)}" ${e.on !== false ? 'checked' : ''}><span>${monthLabel(e.month, true)} ${esc(e.name)}${e.amount ? ` ${fmt(e.amount)}만` : ''}</span></label>`;
+    h += '</div>';
+  }
+
+  h += '<h2>들어오고 나가는 돈 <small>만원</small></h2>';
+  h += flowBars(labels, [
+    { name: '수입', stack: 'in', values: rows.map((r) => r.income + Math.max(0, r.events)) },
+    { name: '대출', stack: 'out', values: rows.map((r) => r.loan) },
+    { name: '고정지출', stack: 'out', values: rows.map((r) => r.fixed) },
+    { name: '생활비', stack: 'out', values: rows.map((r) => r.living) },
+    { name: '저축', stack: 'out', values: rows.map((r) => r.saving) },
+    { name: '한 번 나가는 돈', stack: 'out', values: rows.map((r) => Math.max(0, -r.events)) },
+    { name: '남는 돈 보내기', stack: 'out', values: rows.map((r) => r.sweep) },
+  ]);
+
+  const loanSeries = (plan.loans || []).filter((l) => !l.off && l.type !== 'annuity').map((l) => ({ name: l.name, values: rows.map((r) => r.loans[l.id]) }));
+  const poolSeries = (plan.pools || []).filter((p) => p.kind === 'cash' || p.kind === 'emergency').map((p) => ({ name: p.name, values: rows.map((r) => r.pools[p.kind === 'cash' ? 'cash' : p.id]) }));
+  h += '<h2>잔액 <small>월말, 만원</small></h2>' + lines(labels, [...poolSeries, ...loanSeries]);
+
+  // table
+  h += `<h2>달별 표 <small>만원</small></h2><div class="tw"><table class="yt"><thead><tr><th>월</th><th>수입</th><th>대출</th><th>고정</th><th>생활</th><th>저축</th><th>한 번</th><th>남는 돈</th><th>보내기</th><th>${esc(cashName)}</th></tr></thead><tbody>`;
+  for (const r of rows) {
+    h += `<tr><th><a href="#/month/${r.ym}">${monthLabel(r.ym, true)}</a></th><td class="n">${fmt(r.income, { dec: 0 })}</td><td class="n">${fmt(r.loan, { dec: 0 })}</td><td class="n">${fmt(r.fixed, { dec: 0 })}</td><td class="n">${fmt(r.living, { dec: 0 })}</td><td class="n">${fmt(r.saving, { dec: 0 })}</td><td class="n">${r.events ? fmt(r.events, { sign: true, dec: 0 }) : ''}</td><td class="n ${r.net < 0 ? 'neg' : 'pos'}">${fmt(r.net, { sign: true, dec: 0 })}</td><td class="n">${r.sweep ? fmt(r.sweep, { dec: 0 }) : ''}</td><td class="n b ${r.cashEnd < 0 ? 'neg' : ''}">${fmt(r.cashEnd, { dec: 0 })}</td></tr>`;
+  }
+  h += '</tbody></table></div>';
+  h += '<div class="info">남는 돈 = 수입 - 대출 - 고정 - 생활 - 저축 + 한 번 들고 나는 돈. 보내기 = 앞으로 12개월을 버틸 여유 자금을 남기고 비상금, 대출, 투자로 보낸 돈.</div>';
+
+  // goals
+  const gs = goalStatus(plan, proj);
+  if (gs.length) {
+    h += '<h2>목표</h2><div class="list">';
+    for (const g of gs) h += `<div class="row"><span>${esc(g.name)}${g.due ? ` <small>목표 ${monthLabel(g.due, true)}</small>` : ''}</span><b class="${g.reached ? (g.onTime === false ? 'neg' : 'pos') : ''}">${g.reached ? monthLabel(g.reached, true) + ' 달성' : g.beyond ? '계획 기간 뒤 목표' : '계획 기간 안에 못 함'}</b></div>`;
+    h += '</div>';
+  }
+  return h;
+}
+
+export function bind(root, ctx) {
+  root.querySelectorAll('[data-ev]').forEach((el) => el.addEventListener('change', async () => {
+    const e = state.plan.events.find((x) => x.id === el.dataset.ev);
+    e.on = el.checked;
+    await ctx.save(['plan']);
+  }));
+}

@@ -1,0 +1,6 @@
+# Family data never goes in this repo (plan files, exports, backups).
+*.mpe
+*_암호.json
+우리집돈계획*.json
+*.xlsx
+!tests/fixtures/sample.xlsx

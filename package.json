@@ -1,0 +1,9 @@
+{
+  "name": "money-plan",
+  "private": true,
+  "type": "module",
+  "description": "우리집 돈 계획 - static PWA, no build step. package.json only marks the JS as ES modules for the Node unit tests.",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}
