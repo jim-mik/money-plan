@@ -78,6 +78,9 @@ thead th { position: sticky; top: 0; background: var(--card); font-weight: 600; 
 .btn { display: inline-block; padding: 10px 16px; border-radius: 10px; background: var(--acc); color: #fff; border: 0; font: inherit; text-decoration: none; cursor: pointer; margin: 8px 0; }
 .btn.ghost { background: var(--card); color: var(--acc); border: 1px solid var(--line); }
 .btn.big { font-size: 17px; padding: 14px 22px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.chip { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: inherit; cursor: pointer; }
+.chip.on { background: var(--acc); border-color: var(--acc); color: #fff; }
 .mini { font: inherit; font-size: 12px; padding: 3px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--card); color: var(--acc); cursor: pointer; }
 .mini.danger { color: var(--neg); }
 

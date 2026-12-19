@@ -1,8 +1,10 @@
 // 더보기 / 설정: links to the other pages, data import and export, plan editing, app info.
 
-import { state, importBanksalad, loadBundle, bundle, wipe, save, invalidate } from '../store.js';
+import { state, importBanksalad, importLedger, loadBundle, bundle, wipe, save, invalidate } from '../store.js';
 import { esc, money, toast, todayStr } from '../util.js';
 import { parseBanksalad } from '../banksalad.js';
+import { readXlsx } from '../xlsx.js';
+import { ledgerSheet, parseLedgerRows } from '../ledger.js';
 import { encryptJSON, decryptJSON, isEncrypted } from '../crypt.js';
 import { starterPlan } from '../starter.js';
 import { sparseMonths } from '../tx.js';
@@ -17,15 +19,29 @@ export async function importFile(file, ctx) {
     const isZip = buf[0] === 0x50 && buf[1] === 0x4b;
     if (state.demo) await wipe();
     if (isZip) {
-      const parsed = await parseBanksalad(buf, file.name);
-      const spanMonths = sparseMonths(parsed.tx);
-      if (spanMonths && !confirm(`이 파일은 거래가 ${parsed.tx.length}건뿐이다 (${spanMonths}개월). 그 시기에 뱅크샐러드에 연결된 계좌가 적었던 것으로 보이며, 가져오면 월 평균이 낮아진다. 그래도 가져올까?`)) return;
-      if (!state.plan) {
-        state.plan = starterPlan(parsed.tx, parsed.snapshot, parsed.range);
-        await save(['plan']);
+      const sheet = ledgerSheet(await readXlsx(buf));
+      if (sheet) {
+        const parsed = parseLedgerRows(sheet.rows, { today: todayStr() });
+        if (!state.plan) {
+          // a first plan from the book's last twelve months
+          const to = parsed.range[1];
+          const from = `${Number(to.slice(0, 4)) - 1}${to.slice(4)}`;
+          state.plan = starterPlan(parsed.tx.filter((t) => t.d > from), null, [from, to]);
+          await save(['plan']);
+        }
+        await importLedger(parsed, file.name);
+        toast(`편한가계부 ${parsed.tx.length.toLocaleString()}건 (${parsed.range ? parsed.range.join(' ~ ') : ''}) 가져옴${parsed.future ? `, 날짜가 오늘 뒤인 ${parsed.future}건 뺌` : ''}`);
+      } else {
+        const parsed = await parseBanksalad(buf, file.name);
+        const spanMonths = sparseMonths(parsed.tx);
+        if (spanMonths && !confirm(`이 파일은 거래가 ${parsed.tx.length}건뿐이다 (${spanMonths}개월). 그 시기에 뱅크샐러드에 연결된 계좌가 적었던 것으로 보이며, 가져오면 월 평균이 낮아진다. 그래도 가져올까?`)) return;
+        if (!state.plan) {
+          state.plan = starterPlan(parsed.tx, parsed.snapshot, parsed.range);
+          await save(['plan']);
+        }
+        await importBanksalad(parsed, file.name);
+        toast(`뱅크샐러드 ${parsed.tx.length}건 (${parsed.range ? parsed.range.join(' ~ ') : ''}) 가져옴`);
       }
-      await importBanksalad(parsed, file.name);
-      toast(`뱅크샐러드 ${parsed.tx.length}건 (${parsed.range ? parsed.range.join(' ~ ') : ''}) 가져옴`);
     } else {
       let obj = JSON.parse(new TextDecoder().decode(buf));
       if (isEncrypted(obj)) {
@@ -68,11 +84,13 @@ export function render() {
   h += '</div>';
 
   h += `<h2>데이터</h2><div class="list">
-    <label class="row link"><span>가져오기<br><small>뱅크샐러드 엑셀 (.xlsx) 또는 계획 파일 (.json)</small></span><span>&gt;</span><input type="file" id="imp" accept=".json,.mpe,.xlsx,application/json" hidden></label>
+    <label class="row link"><span>가져오기<br><small>뱅크샐러드 또는 편한가계부 엑셀 (.xlsx), 계획 파일 (.json)</small></span><span>&gt;</span><input type="file" id="imp" accept=".json,.mpe,.xlsx,application/json" hidden></label>
     <button class="row link" data-act="export-enc"><span>암호 걸어 내보내기<br><small>다른 휴대폰으로 보낼 때. 받는 쪽은 가져오기에서 같은 암호를 넣는다</small></span><span>&gt;</span></button>
     <button class="row link" data-act="export-plain"><span>암호 없이 내보내기<br><small>이 휴대폰 백업용, 남에게 보내지 않는다</small></span><span>&gt;</span></button>
   </div>`;
-  if (imp.length) h += `<div class="info">거래 내역 ${state.tx.length.toLocaleString()}건, ${esc(range)}. 뱅크샐러드는 한 번에 1년씩 받을 수 있고, 기간을 바꿔 여러 번 받아 가져오면 겹치는 기간은 새 파일로 바뀐다.</div>`;
+  if (imp.length) h += `<div class="info">뱅크샐러드 거래 ${state.tx.length.toLocaleString()}건, ${esc(range)}. 한 번에 1년씩 받을 수 있고, 기간을 바꿔 여러 번 받아 가져오면 겹치는 기간은 새 파일로 바뀐다.</div>`;
+  const li = state.ledgerInfo;
+  if (li) h += `<div class="info">편한가계부 ${li.rows.toLocaleString()}건, ${esc(li.from || '')} ~ ${esc(li.to || '')}. 새로 가져오면 통째로 바뀐다.</div>`;
 
   if (p) {
     h += '<h2>계획 고치기</h2><div class="list">';

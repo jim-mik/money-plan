@@ -1,10 +1,11 @@
-// Transactions: sort each row into a plan group (income, loan, fixed, living, saving, transfer, ignore)
-// with a label, then add them up by month. Rules from the plan come first, then the defaults below.
+// Transactions: sort each row into a plan group (income, loan, fixed, living, yearly, saving, transfer, ignore)
+// with a label, then add them up by month. Rules from the plan come first, then the defaults below (one set for
+// Banksalad rows, one for 편한가계부 rows, which carry src: 'ledger').
 
 import { won2man, groupBy, median } from './util.js';
 
 export const GROUP_NAMES = {
-  income: '수입', loan: '대출 상환', fixed: '고정지출', living: '생활비', saving: '저축', transfer: '내 계좌 이동', ignore: '계산 제외',
+  income: '수입', loan: '대출 상환', fixed: '고정지출', living: '생활비', yearly: '연간 지출', saving: '저축', transfer: '내 계좌 이동', ignore: '계산 제외',
 };
 
 // Generic defaults that hold for any Banksalad export. Personal rules (loan account numbers, names) live in
@@ -26,6 +27,18 @@ export const DEFAULT_RULES = [
   { type: '지출', group: 'living' },
 ];
 
+// Defaults for a 편한가계부 book. Its categories are the family's own; these cover the usual names
+// (잔액수정 is the app's balance fix, not spending).
+export const LEDGER_RULES = [
+  { c1: '잔액 ?수정|잔액 ?조정', group: 'ignore', label: '잔액 수정' },
+  { type: '이체', group: 'transfer' },
+  { type: '수입', group: 'income' },
+  { type: '지출', c2: '.*이자', group: 'loan', label: '대출 이자' },
+  { type: '지출', c1: '비정기.*|연간.*|경조사.*', group: 'yearly' },
+  { type: '지출', c1: '고정.*|주거.*|통신.*|보험.*', group: 'fixed' },
+  { type: '지출', group: 'living' },
+];
+
 function hit(pattern, value) {
   if (!pattern) return true;
   try { return new RegExp(pattern).test(value || ''); } catch { return (value || '').includes(pattern); }
@@ -33,6 +46,7 @@ function hit(pattern, value) {
 
 export function ruleMatches(r, x) {
   if (r.off) return false;
+  if (r.src && r.src !== (x.src || 'banksalad')) return false;
   if (r.match && !hit(r.match, x.memo)) return false;
   if (r.pay && !hit(r.pay, x.pay)) return false;
   if (r.type && !new RegExp(`^(${r.type})$`).test(x.type)) return false;
@@ -44,14 +58,28 @@ export function ruleMatches(r, x) {
 }
 
 export function classify(x, rules = []) {
-  for (const r of rules.concat(DEFAULT_RULES)) {
+  const ledger = x.src === 'ledger';
+  for (const r of rules.concat(ledger ? LEDGER_RULES : DEFAULT_RULES)) {
     if (!ruleMatches(r, x)) continue;
     const group = r.group;
     let label = r.label;
+    if (!label && ledger) label = group === 'living' || group === 'income' ? x.c1 || x.memo || '기타' : x.c2 || x.c1 || x.memo || '기타';
     if (!label) label = group === 'living' ? x.c1 || '기타' : group === 'income' ? x.c1 || x.memo : x.c1 || x.memo || '기타';
     return { group, label, ruleId: r.id || null };
   }
   return { group: 'ignore', label: '기타' };
+}
+
+// Who a row belongs to: the first person in the plan whose pattern matches the account (결제수단 / 자산), else ''.
+export function personOf(x, people = []) {
+  for (const p of people) if (p.match && hit(p.match, x.pay)) return p.id;
+  return '';
+}
+
+// id 'all' keeps every row; 'other' keeps rows that match nobody.
+export function filterPerson(tx, people, id) {
+  if (!id || id === 'all' || !people?.length) return tx;
+  return tx.filter((x) => personOf(x, people) === (id === 'other' ? '' : id));
 }
 
 export function monthOf(x) { return x.d.slice(0, 7); }
@@ -130,5 +158,55 @@ export function byCalendarMonth(bm, months, group) {
   const g = groupBy(months, (m) => Number(m.slice(5, 7)));
   const out = {};
   for (const [k, ms] of g) out[k] = ms.map((m) => groupTotal(bm.get(m), group));
+  return out;
+}
+
+// Years with at least `min` of their twelve months among `months` (full months of data).
+export function fullYears(months, min = 12) {
+  const g = groupBy(months, (m) => m.slice(0, 4));
+  return [...g.entries()].filter(([, ms]) => new Set(ms).size >= min).map(([y]) => y).sort();
+}
+
+// For one group across years: totals per calendar month per year, and per label the total each year, the
+// median year and the months it usually falls in (months with at least 1만 in half the years or more). A year
+// counts with `minMonths` of its months (11 lets the year in progress in before December ends); short[y] says
+// how many months such a year has.
+export function yearlyPattern(bm, months, group = 'yearly', { minMonths = 12 } = {}) {
+  const years = fullYears(months, minMonths);
+  const short = {};
+  for (const y of years) { const n = months.filter((m) => m.startsWith(y)).length; if (n < 12) short[y] = n; }
+  const grid = {};
+  const per = new Map();
+  for (const y of years) {
+    grid[y] = Array(12).fill(0);
+    for (let i = 0; i < 12; i++) {
+      const m = `${y}-${String(i + 1).padStart(2, '0')}`;
+      for (const [label, v] of Object.entries((bm.get(m) || {})[group] || {})) {
+        grid[y][i] += v;
+        const e = per.get(label) || per.set(label, { label, perYear: {}, monthHits: Array(12).fill(0) }).get(label);
+        e.perYear[y] = (e.perYear[y] || 0) + v;
+        if (v >= 1) e.monthHits[i]++;
+      }
+    }
+  }
+  const need = Math.max(1, Math.ceil(years.length / 2));
+  const labels = [...per.values()].map((e) => ({
+    label: e.label, perYear: e.perYear,
+    median: median(years.map((y) => e.perYear[y] || 0)),
+    usual: e.monthHits.map((n, i) => (n >= need ? i + 1 : 0)).filter(Boolean),
+  })).sort((a, b) => b.median - a.median);
+  return { years, grid, labels, short };
+}
+
+// Monthly average of each group, per year with at least `minMonths` full months (n: how many).
+export function yearAverages(bm, months, groups = ['income', 'loan', 'fixed', 'living', 'yearly'], { minMonths = 6 } = {}) {
+  const out = [];
+  for (const y of [...new Set(months.map((m) => m.slice(0, 4)))].sort()) {
+    const ms = months.filter((m) => m.startsWith(y));
+    if (ms.length < minMonths) continue;
+    const row = { year: y, n: ms.length };
+    for (const g of groups) row[g] = ms.reduce((a, m) => a + groupTotal(bm.get(m), g), 0) / ms.length;
+    out.push(row);
+  }
   return out;
 }

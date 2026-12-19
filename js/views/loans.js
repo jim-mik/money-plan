@@ -33,6 +33,7 @@ export function render() {
   const labels = rows.map((r) => monthLabel(r.ym, true));
   h += '<h2>잔액 변화 <small>월말, 만원</small></h2>' + lines(labels, ls.map((l) => ({ name: l.name, values: rows.map((r) => r.loans[l.id]) })));
 
+  if (!ls.length) return h + '<div class="box">계획에 대출이 없다. 더보기 -> 계획 고치기 -> 대출에서 넣는다.</div>';
   // calculators
   const opts = ls.map((l) => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('');
   h += `<h2>미리 갚으면</h2><div class="box"><div class="form">
@@ -54,6 +55,7 @@ export function bind(root) {
   const byId = (id) => plan.loans.find((l) => l.id === id);
   const pp = () => {
     const l = byId(root.querySelector('#pp-loan').value);
+    if (!l) return;
     const amt = Number(root.querySelector('#pp-amt').value) || 0;
     const e = prepayEffect(l, Number(l.balance) || 0, amt);
     const feeTxt = l.feeRate == null ? '요율 미입력 (은행 앱에서 조회)' : `${fmt(e.fee, { dec: 2 })}만`;

@@ -2,15 +2,17 @@
 
 import * as db from './db.js';
 import { project } from './plan.js';
-import { byMonth, fullMonths } from './tx.js';
+import { byMonth, fullMonths, filterPerson } from './tx.js';
 import { mergeTx } from './banksalad.js';
 
-export const state = { plan: null, tx: [], checks: {}, snapshot: null, imports: [], demo: false };
+// tx: Banksalad rows (merged by date range). ledger: the 편한가계부 book (replaced whole on each import).
+export const state = { plan: null, tx: [], checks: {}, snapshot: null, imports: [], ledger: [], ledgerInfo: null, demo: false };
+const KEYS = ['plan', 'tx', 'checks', 'snapshot', 'imports', 'ledger', 'ledgerInfo', 'demo'];
 let cache = {};
 
 export async function load() {
-  const [plan, tx, checks, snapshot, imports, demo] = await Promise.all(['plan', 'tx', 'checks', 'snapshot', 'imports', 'demo'].map((k) => db.get(k)));
-  Object.assign(state, { plan: plan || null, tx: tx || [], checks: checks || {}, snapshot: snapshot || null, imports: imports || [], demo: !!demo });
+  const [plan, tx, checks, snapshot, imports, ledger, ledgerInfo, demo] = await Promise.all(KEYS.map((k) => db.get(k)));
+  Object.assign(state, { plan: plan || null, tx: tx || [], checks: checks || {}, snapshot: snapshot || null, imports: imports || [], ledger: ledger || [], ledgerInfo: ledgerInfo || null, demo: !!demo });
   cache = {};
 }
 
@@ -35,7 +37,24 @@ export function monthly() {
   return { bm: cache.bm, months: cache.months };
 }
 
+// Monthly totals for one source ('bank' or 'ledger') and person ('all', a person id, or 'other').
+export function monthlyOf(src, person = 'all') {
+  if (src !== 'ledger') return monthly();
+  const key = `ledger:${person}`;
+  if (!cache[key]) {
+    const tx = filterPerson(state.ledger, state.plan?.people || [], person);
+    cache[key] = { tx, bm: byMonth(tx, state.plan?.rules || []), months: fullMonths(tx, null) };
+  }
+  return cache[key];
+}
+
 export function invalidate() { cache = {}; }
+
+export async function importLedger(parsed, fileName) {
+  state.ledger = parsed.tx;
+  state.ledgerInfo = { file: fileName, from: parsed.range?.[0], to: parsed.range?.[1], rows: parsed.tx.length, future: parsed.future || 0, at: new Date().toISOString() };
+  await save(['ledger', 'ledgerInfo']);
+}
 
 export async function importBanksalad(parsed, fileName) {
   const { tx, range, snapshot } = parsed;
@@ -47,7 +66,7 @@ export async function importBanksalad(parsed, fileName) {
 }
 
 export function bundle() {
-  return { kind: 'money-plan-data', schema: 1, exported: new Date().toISOString(), plan: state.plan, tx: state.tx, checks: state.checks, snapshot: state.snapshot, imports: state.imports };
+  return { kind: 'money-plan-data', schema: 1, exported: new Date().toISOString(), plan: state.plan, tx: state.tx, checks: state.checks, snapshot: state.snapshot, imports: state.imports, ledger: state.ledger, ledgerInfo: state.ledgerInfo };
 }
 
 export async function loadBundle(b, { demo = false } = {}) {
@@ -58,14 +77,15 @@ export async function loadBundle(b, { demo = false } = {}) {
     if (b.checks) state.checks = b.checks;
     if (b.snapshot) state.snapshot = b.snapshot;
     if (b.imports) state.imports = b.imports;
+    if (b.ledger) { state.ledger = b.ledger; state.ledgerInfo = b.ledgerInfo || null; }
   }
   state.demo = demo;
-  await save(['plan', 'tx', 'checks', 'snapshot', 'imports', 'demo']);
+  await save(KEYS);
 }
 
 export async function wipe() {
   await db.clear();
-  Object.assign(state, { plan: null, tx: [], checks: {}, snapshot: null, imports: [], demo: false });
+  Object.assign(state, { plan: null, tx: [], checks: {}, snapshot: null, imports: [], ledger: [], ledgerInfo: null, demo: false });
   cache = {};
 }
 

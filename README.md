@@ -22,7 +22,10 @@ on payday, which loans to pay down, and how much to save. It installs to the hom
 - **대출**: balance, interest, payoff month; prepayment calculator (fee, interest saved, months saved); extra
   payment needed to finish an annuity loan by a chosen month.
 - **지출**: imported transactions by month and category, lumpy categories, big single spends with a one-tap
-  "매년" to add them as a yearly bill, transfers that may really be loans or savings.
+  "매년" to add them as a yearly bill, transfers that may really be loans or savings. With a 편한가계부 book:
+  monthly averages per year, yearly spending by calendar month across years, and per item the median year and
+  the months it usually falls in, with "계획에 넣기" to add it to the plan. A person switch splits the book by
+  whose account paid (patterns per person in 설정 -> 사람 구분).
 - **더보기**: assets and goals (Banksalad snapshot plus hand-entered items), guide pages from the plan file,
   data import and export, and editors for every part of the plan.
 
@@ -42,6 +45,11 @@ Leftover rule: at each month end the app keeps enough spare cash to cover the wo
 - Banksalad Excel export (가계부 -> 설정 -> 파일로 받기, up to one year per file). Importing several files
   builds a longer history; a new file replaces the days it covers. `js/xlsx.js` is a small xlsx reader built on
   `DecompressionStream`, so there are no third-party libraries.
+- 편한가계부 Excel export (the whole book, one sheet: 날짜, 자산, 분류, 소분류, 내용, KRW, 수입/지출 ...), found by
+  its columns (`js/ledger.js`). It replaces the stored book on each import and is kept apart from the Banksalad
+  rows, so the two never double count. A household book is often typed by hand, so the app uses it for patterns
+  that repeat each year rather than exact totals; rows dated after today are left out as typos. Its default
+  rules (`LEDGER_RULES` in `js/tx.js`) cover the usual category names; plan rules can be limited to one source.
 - A plan file (`.json`, plain or encrypted) made by 내보내기 on another phone.
 - With only a Banksalad file, `js/starter.js` drafts a first plan (typical salary, fixed bills, living spend,
   loans from the snapshot) to correct in 설정.

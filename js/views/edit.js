@@ -56,9 +56,13 @@ export const SECTIONS = {
   budget: { title: '분류별 생활비 예산', hint: '뱅크샐러드 대분류별, 이번 달 실제와 비교', map: 'budget' },
   rules: { title: '분류 규칙', hint: '거래 내용으로 대출, 저축, 제외 등 정하기', list: 'rules', fields: [
     { f: 'match', label: '내용에 들어 있는 글자 (정규식 가능)' }, { f: 'pay', label: '결제수단에 들어 있는 글자' },
-    { f: 'type', label: '타입 (지출, 수입, 이체)' }, { f: 'c1', label: '대분류' },
+    { f: 'type', label: '타입 (지출, 수입, 이체)' }, { f: 'c1', label: '대분류' }, { f: 'c2', label: '소분류' },
+    { f: 'src', label: '어느 자료', t: 'sel', opts: () => [['', '모두'], ['banksalad', '뱅크샐러드'], ['ledger', '편한가계부']] },
     { f: 'group', label: '어디로', t: 'sel', opts: () => Object.entries(GROUP_NAMES) }, { f: 'label', label: '보여 줄 이름' }, { f: 'off', label: '끄기', t: 'bool' }],
   add: () => ({ id: uid('r'), match: '', group: 'ignore' }), order: true },
+  people: { title: '사람 구분', hint: '편한가계부 자산 이름으로 누가 낸 돈인지 나누기', list: 'people', fields: [
+    { f: 'name', label: '이름' }, { f: 'match', label: '자산 이름에 들어 있는 글자 (정규식 가능)' }],
+  add: () => ({ id: uid('p'), name: '새 사람', match: '' }) },
   manualAssets: { title: '직접 입력 자산', hint: '집 시세, 우리사주처럼 뱅크샐러드에 안 잡히는 것', list: 'manualAssets', fields: [
     { f: 'name', label: '이름' }, { f: 'group', label: '구분' }, { f: 'amount', label: '금액 (만원)', t: 'num' }, { f: 'note', label: '메모' }],
   add: () => ({ name: '새 자산', group: '기타', amount: 0 }) },
