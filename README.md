@@ -21,10 +21,13 @@ on payday, which loans to pay down, and how much to save. It installs to the hom
   switches for proposed events (decide later, see the effect now); goals.
 - **대출**: balance, interest, payoff month; prepayment calculator (fee, interest saved, months saved); extra
   payment needed to finish an annuity loan by a chosen month.
-- **지출**: one history of every transaction (see below) by year, month and category: monthly averages per year,
-  yearly spending by calendar month across years, per item the median year and the months it usually falls in
-  (with "계획에 넣기"), the last two years by month, living and fixed costs over the last year, big single spends
-  with a one-tap "매년", and transfers that may really be loans or savings. A person switch splits it by owner.
+- **지출**: one history of every transaction (see below) for one person or everyone. Spending that comes back
+  is sorted by kind (`js/recurring.js`): monthly (the same payee in 10 of the last 12 months with a steady
+  amount), yearly in set months (the same payee or yearly category around the same month in most years), and
+  now and then (yearly categories without set months). Every category opens to show its payees and real
+  transactions, and yearly ones go into the plan with one tap. Below that: living costs by category (also
+  tap-to-open), monthly averages per year, the last two years by month, big single spends, and transfers that
+  may really be loans or savings.
 - **더보기**: assets and goals (Banksalad snapshot plus hand-entered items), guide pages from the plan file,
   data import and export with how the two records were joined, and editors for every part of the plan.
 

@@ -130,3 +130,20 @@ input[type=text], input[type=number], input[type=month], select { font: inherit;
 .sheet { background: var(--card); width: 100%; max-width: 560px; border-radius: 16px 16px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 8px; }
 .sheet-t { font-weight: 600; margin-bottom: 4px; }
 details.more { margin: 6px 0 12px; } details.more summary { cursor: pointer; color: var(--acc); font-size: 14px; }
+.drow { border-bottom: 1px solid var(--line); }
+.drow:last-child { border-bottom: 0; }
+.drow > summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 12px; cursor: pointer; list-style: none; }
+.drow > summary::-webkit-details-marker { display: none; }
+.drow > summary > span:first-child { flex: 1; min-width: 0; }
+.drow > summary .sub { display: block; font-size: 12px; color: var(--mute); }
+.drow > summary .amt { text-align: right; white-space: nowrap; }
+.drow > summary::after { content: ">"; color: var(--mute); margin-left: 4px; transition: transform .15s; }
+.drow[open] > summary::after { transform: rotate(90deg); }
+.drow[open] > summary { background: var(--tag); }
+.dbody { padding: 6px 12px 12px; font-size: 14px; }
+.dbody .ex { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.dbody .ex:last-of-type { border-bottom: 0; }
+.dbody h4 { margin: 8px 0 2px; font-size: 12px; color: var(--mute); font-weight: 600; }
+.dbody .mini { margin-top: 8px; }
+h3 { font-size: 15px; margin: 16px 2px 6px; }
+h3 small { font-weight: 400; color: var(--mute); font-size: 12px; margin-left: 4px; }

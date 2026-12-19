@@ -123,8 +123,8 @@ export function unify(bank = [], ledger = [], { people = [], imports = [] } = {}
     const v = majority(byMemo[`${b.who || ''}|${b.type}|${norm(b.memo)}`] || {}, { share: 0.5 })
       || majority(byCat[`${b.who || ''}|${b.type}|${b.c1}|${b.c2}`] || {}, { min: 3, share: 0.5 })
       || majority(byCatAny[`${b.type}|${b.c1}|${b.c2}`] || {}, { min: 3, share: 0.5 })
-      || majority(byC1[`${b.who || ''}|${b.type}|${b.c1}`] || {}, { min: 5, share: 0.5 })
-      || majority(byC1Any[`${b.type}|${b.c1}`] || {}, { min: 5, share: 0.5 })
+      || majority(byC1[`${b.who || ''}|${b.type}|${b.c1}`] || {}, { min: 5, share: 0.6 })
+      || majority(byC1Any[`${b.type}|${b.c1}`] || {}, { min: 5, share: 0.6 })
       || likeName(b);
     return v ? v.split('\u0001') : null;
   };
