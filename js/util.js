@@ -108,3 +108,11 @@ export function choose(title, options) {
     document.body.appendChild(wrap);
   });
 }
+
+// Korean particle after a word: josa('성과급', '이', '가') -> '성과급이', josa('보너스', '이', '가') -> '보너스가'.
+export function josa(word, withFinal, withoutFinal) {
+  const w = String(word || '');
+  const c = w.charCodeAt(w.length - 1);
+  const hasFinal = c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 !== 0 : false;
+  return w + (hasFinal ? withFinal : withoutFinal);
+}

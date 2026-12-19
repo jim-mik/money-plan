@@ -17,17 +17,21 @@ on payday, which loans to pay down, and how much to save. It installs to the hom
 
 - **이번 달**: payday checklist grouped by account (loans, fixed bills, living budget, savings), this month's
   yearly bills and planned events, where the leftover goes, and actual spending against the budget.
-- **1년 계획**: 12-36 months of income, loans, fixed, living, savings, one-off events, leftover and spare cash;
-  switches for proposed events (decide later, see the effect now); goals.
-- **대출**: balance, interest, payoff month; prepayment calculator (fee, interest saved, months saved); extra
-  payment needed to finish an annuity loan by a chosen month.
+- **1년 계획**: plain judgments first (`js/judge.js`: does the year add up, the bonus it needs, months short of
+  cash, what waiting to repay a bullet loan costs, plan vs recurring real spending); switches for proposed
+  events (decide later, see the effect now); money left each month; balances; the month table; goals.
+- **대출**: balance, interest and payoff month per loan; the long run (`js/longterm.js`): debt by year until it
+  is all paid, for a chosen month to repay a bullet loan and an extra amount each month (dearest loan first),
+  with the interest still to pay; prepayment calculator (fee, interest saved, months saved); extra payment
+  needed to finish an annuity loan by a chosen month.
 - **지출**: one history of every transaction (see below) for one person or everyone. Spending that comes back
   is sorted by kind (`js/recurring.js`): monthly (the same payee in 10 of the last 12 months with a steady
   amount), yearly in set months (the same payee or yearly category around the same month in most years), and
   now and then (yearly categories without set months). Every category opens to show its payees and real
   transactions, and yearly ones go into the plan with one tap. Below that: living costs by category (also
-  tap-to-open), monthly averages per year, the last two years by month, big single spends, and transfers that
-  may really be loans or savings.
+  tap-to-open), a comparison with the average 4-person household by category (`js/benchmark.js`, 국가데이터처
+  가계동향조사 2025 Q4; insurance, taxes, gifts and one-offs left out), monthly averages per year, 12-month
+  averages of income and spending over the years, big single spends, and transfers that may be loans or savings.
 - **더보기**: assets and goals (Banksalad snapshot plus hand-entered items), guide pages from the plan file,
   data import and export with how the two records were joined, and editors for every part of the plan.
 

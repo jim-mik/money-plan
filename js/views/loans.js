@@ -1,9 +1,44 @@
-// 대출: each loan's balance, cost and payoff; balance chart; prepayment and target-date calculators.
+// 대출: each loan's balance, cost and payoff; the long run (when each loan ends, interest still to pay) under a
+// chosen repayment month for a bullet loan and an extra amount each month; prepayment and target-date calculators.
 
 import { state, projection } from '../store.js';
-import { esc, fmt, money, monthLabel, addMonths, monthDiff } from '../util.js';
+import { esc, fmt, money, monthLabel, addMonths, monthDiff, josa } from '../util.js';
 import { LOAN_TYPES, prepayEffect, extraToFinish, payoffMonth, mrate } from '../loans.js';
 import { lines } from '../charts.js';
+import { longTerm } from '../longterm.js';
+
+// Debt by year under three ways of paying, a table of when each loan ends and the interest still to pay.
+function longView(plan, ls, bullet, month, extra) {
+  const start = plan.start;
+  const runs = [];
+  if (bullet) {
+    const at = month ? monthLabel(month) : '정한 달';
+    runs.push({ name: `${at}에 ${bullet.name} 한 번에`, r: longTerm(ls, { start, lump: month ? { loan: bullet.id, month } : null }) });
+    if (extra > 0) runs.push({ name: `그리고 매달 ${fmt(extra)}만 더`, r: longTerm(ls, { start, lump: month ? { loan: bullet.id, month } : null, extra }) });
+    runs.push({ name: `지금 바로 ${bullet.name} 한 번에`, r: longTerm(ls, { start, lump: { loan: bullet.id, month: start } }), ref: true });
+    // never repaid: counted over the same years as the others, so the interest compares
+    const end = Math.max(...runs.map((x) => Number((x.r.debtFree || start).slice(0, 4))));
+    runs.unshift({ name: `${bullet.name} 안 갚고 계속 연장`, r: longTerm(ls, { start, years: end - Number(start.slice(0, 4)) + 1 }), never: true });
+  } else {
+    runs.push({ name: '지금대로', r: longTerm(ls, { start }) });
+    if (extra > 0) runs.push({ name: `매달 ${fmt(extra)}만 더`, r: longTerm(ls, { start, extra }) });
+  }
+  const y0 = Number(start.slice(0, 4));
+  const y1 = Math.max(...runs.map((x) => (x.r.yearly.length ? x.r.yearly[x.r.yearly.length - 1].year : y0)));
+  const years = [];
+  for (let y = y0; y <= y1; y++) years.push(y);
+  const series = runs.filter((x) => !x.ref).map((x) => ({ name: x.name, values: years.map((y) => x.r.yearly.find((e) => e.year === y)?.total ?? 0) }));
+  let h = lines(years.map((y) => (y % 5 === 0 || y === y0 ? String(y) : '')), series, { every: 1, dots: false });
+  h += '<div class="tw"><table><thead><tr><th></th><th>빚이 다 끝나는 때</th><th>앞으로 낼 이자</th></tr></thead><tbody>';
+  for (const x of runs) h += `<tr><td>${esc(x.name)}</td><td>${x.r.debtFree ? monthLabel(x.r.debtFree) : x.never ? `${esc(bullet.name)}만 계속 남아요` : '50년 안에 안 끝나요'}</td><td class="n">${money(x.r.interest)}</td></tr>`;
+  h += '</tbody></table></div>';
+  if (bullet) {
+    const now = runs.find((x) => x.ref).r.interest;
+    const later = runs.find((x) => !x.never && !x.ref).r.interest;
+    h += `<div class="info">${esc(josa(bullet.name, '을', '를'))} 지금 갚는 것보다 ${month ? monthLabel(month) : '그때'}에 갚으면 이자가 약 ${money(later - now)} 더 들어요. 그동안 갚을 돈이 주식으로 그만큼 넘게 불어나면 기다린 쪽이 이득이에요. 주택담보대출과 가족 차입은 지금 상환액 그대로 갚는다고 봤어요.</div>`;
+  }
+  return h;
+}
 
 export function render() {
   const plan = state.plan;
@@ -30,8 +65,13 @@ export function render() {
   }
   h += '</div>';
 
-  const labels = rows.map((r) => monthLabel(r.ym, true));
-  h += '<h2>잔액 변화 <small>월말, 만원</small></h2>' + lines(labels, ls.map((l) => ({ name: l.name, values: rows.map((r) => r.loans[l.id]) })));
+  // the long run
+  const bullet = ls.find((l) => l.type === 'bullet' && Number(l.balance) > 0);
+  const defMonth = bullet ? addMonths(bullet.maturity || addMonths(plan.start, 11), 12) : '';
+  h += `<h2>길게 보면 <small>빚이 언제 끝나는지</small></h2><div class="box"><div class="form">
+    ${bullet ? `<label>${esc(bullet.name)} 갚는 달<input id="lt-month" type="month" value="${esc(defMonth)}"></label>` : ''}
+    <label>매달 더 갚기 (만원)<input id="lt-extra" type="number" inputmode="decimal" value="0" min="0" step="10"></label></div>
+    <div id="lt-out">${longView(plan, ls, bullet, defMonth, 0)}</div></div>`;
 
   if (!ls.length) return h + '<div class="box">계획에 대출이 없어요. 더보기 > 계획 고치기 > 대출에서 넣을 수 있어요.</div>';
   // calculators
@@ -67,6 +107,17 @@ export function bind(root) {
   root.querySelector('#pp-loan')?.addEventListener('change', pp);
   root.querySelector('#pp-amt')?.addEventListener('input', pp);
   if (root.querySelector('#pp-loan')) pp();
+
+  const lt = () => {
+    const plan = state.plan;
+    const ls = (plan.loans || []).filter((l) => !l.off);
+    const bullet = ls.find((l) => l.type === 'bullet' && Number(l.balance) > 0);
+    const month = root.querySelector('#lt-month')?.value || '';
+    const extra = Math.max(0, Number(root.querySelector('#lt-extra')?.value) || 0);
+    root.querySelector('#lt-out').innerHTML = longView(plan, ls, bullet, month, extra);
+  };
+  root.querySelector('#lt-month')?.addEventListener('change', lt);
+  root.querySelector('#lt-extra')?.addEventListener('change', lt);
 
   const tg = () => {
     const l = byId(root.querySelector('#tg-loan').value);

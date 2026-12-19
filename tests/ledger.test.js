@@ -30,6 +30,7 @@ test('parse a 편한가계부 sheet', () => {
 test('ledger rows use their own default rules, people split rows by account', () => {
   const L = (c1, c2, type = '지출', pay = '[A] 카드') => ({ d: '2030-01-01', t: '', c1, c2, memo: '', pay, type, amt: -10000, src: 'ledger' });
   assert.equal(classify(L('잔액수정', '')).group, 'ignore');
+  assert.equal(classify({ ...L('증여', ''), type: '수입', amt: 10000000 }).group, 'ignore');
   assert.deepEqual([classify(L('주거', '대출이자')).group, classify(L('주거', '대출이자')).label], ['loan', '대출 이자']);
   assert.deepEqual([classify(L('비정기지출(연간)', '여행')).group, classify(L('비정기지출(연간)', '여행')).label], ['yearly', '여행']);
   assert.deepEqual([classify(L('고정지출', '보험료')).group, classify(L('고정지출', '보험료')).label], ['fixed', '보험료']);

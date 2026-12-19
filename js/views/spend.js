@@ -4,9 +4,10 @@
 
 import { state, history, monthly, planPerson } from '../store.js';
 import { esc, fmt, monthLabel, uid, won2man, median, toast } from '../util.js';
+import { compareToSurvey, SURVEY } from '../benchmark.js';
 import { labelStats, bigRows, groupTotal, GROUP_NAMES, classify, yearAverages } from '../tx.js';
 import { recurring, categoryDetail } from '../recurring.js';
-import { flowBars } from '../charts.js';
+import { lines } from '../charts.js';
 
 const view = { person: null };
 const round1 = (x) => Math.round(x * 10) / 10;
@@ -101,6 +102,24 @@ export function render() {
   }
   if (!rec.monthly.length && !rec.yearly.length && !rec.occasional.length) h += '<div class="box">아직 반복되는 지출을 찾을 만큼 기록이 많지 않아요.</div>';
 
+  // compared with the average 4-person household
+  if (view.person === 'all' || !people.length) {
+    const cmp = compareToSurvey(tx, rules, last12);
+    const tone = cmp.ours > cmp.avg * 1.1 ? '많아요' : cmp.ours < cmp.avg * 0.9 ? '적어요' : '비슷해요';
+    h += `<h2>4인 가구 평균과 비교 <small>최근 1년, 한 달</small></h2><div class="info">우리 집 ${fmt(cmp.ours)}만, 평균 ${fmt(cmp.avg)}만으로 ${tone === '비슷해요' ? '평균과 비슷해요' : `평균보다 ${fmt(Math.abs(cmp.ours - cmp.avg))}만 ${tone}`}. 누르면 어떤 분류가 들어갔는지 보여요.</div><div class="list">`;
+    for (const r of cmp.rows) {
+      const tag = r.verdict === 'more' ? `<span class="tag more">${fmt(r.diff)}만 많아요</span>` : r.verdict === 'less' ? `<span class="tag less">${fmt(-r.diff)}만 적어요</span>` : '';
+      let body = `<div class="ex"><span>4인 가구 평균</span><b>${fmt(r.avg)}</b></div>`;
+      body += r.labels.length ? '<h4>들어간 분류</h4>' + r.labels.map(([k, v]) => `<div class="ex"><span>${esc(k)}</span><b>${fmt(v)}</b></div>`).join('') : '<div class="info">이 분류에 들어간 지출이 없어요.</div>';
+      if (r.verdict === 'more') body += `<div class="info">평균만큼 쓰면 한 달 약 ${fmt(r.diff)}만, 1년 약 ${fmt(r.diff * 12, { dec: 0 })}만을 아낄 수 있어요.</div>`;
+      h += drow(`${esc(r.name)} ${tag}`, '', `${fmt(r.ours)}만`, `평균 ${fmt(r.avg)}`, body);
+    }
+    h += '</div>';
+    if (cmp.leftOut.total >= 1) h += `<div class="info">보험, 세금, 선물, 경조사, 가족 행사, 출산처럼 조사에서 소비로 보지 않거나 한 번뿐인 돈 (한 달 약 ${fmt(cmp.leftOut.total)}만)은 뺐어요. 비교 기준: ${esc(SURVEY.source)}.</div>`;
+  } else {
+    h += '<div class="info">4인 가구 평균과 비교하려면 위에서 "전체"를 골라 주세요.</div>';
+  }
+
   // living costs by category
   const ls = labelStats(bm, last12, 'living');
   if (ls.length) {
@@ -127,12 +146,18 @@ export function render() {
     h += '</tbody></table></div>';
   }
 
-  // recent months
+  // the long run: 12-month averages, so seasons and one-off months do not hide the trend
+  if (months.length >= 18) {
+    const spend = months.map((m) => groupTotal(bm.get(m), 'fixed') + groupTotal(bm.get(m), 'living') + groupTotal(bm.get(m), 'yearly'));
+    const inc = months.map((m) => groupTotal(bm.get(m), 'income'));
+    const roll = (arr) => arr.map((_, i) => (i < 11 ? null : arr.slice(i - 11, i + 1).reduce((a, b) => a + b, 0) / 12));
+    const labs = months.map((m) => (m.endsWith('-01') ? m.slice(0, 4) : ''));
+    h += '<h2>길게 보면 <small>최근 12개월 평균, 한 달 만원</small></h2>';
+    h += lines(labs, [{ name: '수입', values: roll(inc) }, { name: '지출 (대출 빼고)', values: roll(spend) }], { every: 1, dots: false });
+    h += '<div class="info">달마다 오르내리는 것을 빼고 1년 평균으로 이어 그린 선이에요. 두 선 사이가 벌어지면 그만큼 남고, 좁혀지면 빠듯해져요.</div>';
+  }
+
   const recent = months.slice(-24);
-  const labels = recent.map((m) => monthLabel(m, true));
-  const groups = ['loan', 'fixed', 'living', 'yearly', 'saving'].filter((g) => recent.some((m) => groupTotal(bm.get(m), g)));
-  h += `<h2>달별 수입과 지출 <small>최근 ${recent.length}개월, 만원</small></h2>`;
-  h += flowBars(labels, [{ name: '수입', stack: 'in', values: recent.map((m) => groupTotal(bm.get(m), 'income')) }, ...groups.map((g) => ({ name: GROUP_NAMES[g], stack: 'out', values: recent.map((m) => groupTotal(bm.get(m), g)) }))]);
 
   // big single spends (a text seen in 4 or more months is a monthly bill)
   const memoMonths = new Map();

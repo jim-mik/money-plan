@@ -70,10 +70,10 @@ export function flowBars(labels, series) {
 }
 
 // series: [{ name, values (null = gap), color, dash }]
-export function lines(labels, series, { min0 = true } = {}) {
+export function lines(labels, series, { min0 = true, every: ev, dots = true } = {}) {
   const all = series.flatMap((s) => s.values.filter((v) => v != null));
   const ax = axis(min0 ? Math.min(0, ...all) : Math.min(...all), Math.max(...all, 1));
-  const every = labels.length > 14 ? 3 : labels.length > 8 ? 2 : 1;
+  const every = ev || (labels.length > 14 ? 3 : labels.length > 8 ? 2 : 1);
   const f = frame(labels, ax, every);
   let p = '';
   series.forEach((s, si) => {
@@ -84,7 +84,7 @@ export function lines(labels, series, { min0 = true } = {}) {
       d += `${d ? 'L' : 'M'}${(L + f.bw * (i + 0.5)).toFixed(1)},${f.y(v).toFixed(1)}`;
     });
     p += `<path d="${d}" fill="none" stroke="${c}" stroke-opacity="${ALPHA + 0.2}" stroke-width="2.2"${s.dash ? ' stroke-dasharray="5 4"' : ''}/>`;
-    s.values.forEach((v, i) => {
+    if (dots) s.values.forEach((v, i) => {
       if (v == null) return;
       p += `<circle cx="${(L + f.bw * (i + 0.5)).toFixed(1)}" cy="${f.y(v).toFixed(1)}" r="2.4" fill="${c}" fill-opacity="${ALPHA}"><title>${esc(labels[i])} ${esc(s.name)} ${fmt(v)}만</title></circle>`;
     });
@@ -109,4 +109,19 @@ export function heat(cols, rows, { total = true } = {}) {
 export function meter(value, target) {
   const p = Math.max(0, Math.min(100, (100 * value) / (target || 1)));
   return `<div class="meter"><div style="width:${p.toFixed(1)}%"></div></div>`;
+}
+
+// One bar per month from zero: up (green) when money is left, down (red) when short.
+export function netBars(labels, values, { name = '남는 돈' } = {}) {
+  const ax = axis(Math.min(0, ...values), Math.max(0, ...values, 1));
+  const every = labels.length > 14 ? 3 : labels.length > 8 ? 2 : 1;
+  const f = frame(labels, ax, every);
+  let bars = '';
+  values.forEach((v, i) => {
+    if (!v) return;
+    const y1 = f.y(Math.max(0, v)), y0 = f.y(Math.min(0, v));
+    const c = v >= 0 ? COLORS[2] : COLORS[3];
+    bars += `<rect x="${(L + f.bw * (i + 0.18)).toFixed(1)}" y="${y1.toFixed(1)}" width="${(f.bw * 0.64).toFixed(1)}" height="${Math.max(0.5, y0 - y1).toFixed(1)}" fill="${c}" fill-opacity="${ALPHA}"><title>${esc(labels[i])} ${esc(name)} ${fmt(v, { sign: true })}만</title></rect>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img">${f.g}${bars}</svg>${legend([{ name: `${name} (남음)`, color: COLORS[2] }, { name: `${name} (모자람)`, color: COLORS[3] }])}`;
 }

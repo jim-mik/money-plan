@@ -1,8 +1,10 @@
-// 1년 계획: month by month table, money in vs out chart, balances, and switches for proposed events.
+// 1년 계획: plain judgments, switches for proposed events, money left each month, balances, the month table.
 
-import { state, projection } from '../store.js';
+import { state, projection, monthly, planPerson, history } from '../store.js';
 import { esc, fmt, money, monthLabel, sum } from '../util.js';
-import { flowBars, lines } from '../charts.js';
+import { netBars, lines } from '../charts.js';
+import { planJudgment } from '../judge.js';
+import { recurring } from '../recurring.js';
 import { goalStatus } from '../plan.js';
 
 export function render() {
@@ -24,8 +26,19 @@ export function render() {
     <div class="card"><div class="cl">빚 줄이기</div><div class="cv">${money(principal)}</div><div class="cn">원금 상환 + 미리 갚기</div></div>
     <div class="card"><div class="cl">모으기</div><div class="cv">${money(saved)}</div><div class="cn">저축 + 비상금 + 투자</div></div>
   </div>`;
-  const neg = rows.filter((r) => r.cashEnd < 0);
-  if (neg.length) h += `<div class="box warn">${neg.map((r) => monthLabel(r.ym, true)).join(', ')}에 ${esc(cashName)}이 모자라요.</div>`;
+  let actual = null;
+  if (history().rows.length) {
+    const mo = monthly(planPerson());
+    const rec = recurring(mo.tx, plan.rules || [], mo.months);
+    const yearlyPerMonth = [...rec.yearly, ...rec.occasional].filter((g) => !g.fromPayees).reduce((a, g) => a + g.perYear, 0) / 12;
+    actual = { ...mo, yearlyPerMonth };
+  }
+  const verdicts = planJudgment(plan, proj, actual);
+  if (verdicts.length) {
+    h += '<h2>판단</h2><div class="box judge">';
+    for (const v of verdicts) h += `<p class="${v.tone}">${esc(v.text)}</p>`;
+    h += '</div>';
+  }
 
   // proposals
   const props = (plan.events || []).filter((e) => e.proposal);
@@ -35,16 +48,9 @@ export function render() {
     h += '</div>';
   }
 
-  h += '<h2>들어오고 나가는 돈 <small>만원</small></h2>';
-  h += flowBars(labels, [
-    { name: '수입', stack: 'in', values: rows.map((r) => r.income + Math.max(0, r.events)) },
-    { name: '대출', stack: 'out', values: rows.map((r) => r.loan) },
-    { name: '고정지출', stack: 'out', values: rows.map((r) => r.fixed) },
-    { name: '생활비', stack: 'out', values: rows.map((r) => r.living) },
-    { name: '저축', stack: 'out', values: rows.map((r) => r.saving) },
-    { name: '한 번 나가는 돈', stack: 'out', values: rows.map((r) => Math.max(0, -r.events)) },
-    { name: '남는 돈 보내기', stack: 'out', values: rows.map((r) => r.sweep) },
-  ]);
+  h += '<h2>달마다 남는 돈 <small>만원</small></h2>';
+  h += netBars(labels, rows.map((r) => r.net));
+  h += '<div class="info">초록은 그달에 남는 돈, 빨강은 모자란 돈이에요. 모자란 달은 여유 자금에서 꺼내 쓰고, 성과급 같은 목돈이 들어오는 달에 다시 채워요.</div>';
 
   const loanSeries = (plan.loans || []).filter((l) => !l.off && l.type !== 'annuity').map((l) => ({ name: l.name, values: rows.map((r) => r.loans[l.id]) }));
   const poolSeries = (plan.pools || []).filter((p) => p.kind === 'cash' || p.kind === 'emergency').map((p) => ({ name: p.name, values: rows.map((r) => r.pools[p.kind === 'cash' ? 'cash' : p.id]) }));

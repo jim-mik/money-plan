@@ -147,3 +147,10 @@ details.more { margin: 6px 0 12px; } details.more summary { cursor: pointer; col
 .dbody .mini { margin-top: 8px; }
 h3 { font-size: 15px; margin: 16px 2px 6px; }
 h3 small { font-weight: 400; color: var(--mute); font-size: 12px; margin-left: 4px; }
+.judge p { margin: 6px 0; padding-left: 14px; position: relative; font-size: 14px; line-height: 1.5; }
+.judge p::before { content: ""; position: absolute; left: 0; top: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--mute); }
+.judge p.warn::before { background: var(--neg); }
+.judge p.good::before { background: var(--pos); }
+.judge p.info::before { background: var(--acc); }
+.tag.more { background: #fdecea; color: var(--neg); } .tag.less { background: #e9f6ec; color: var(--pos); }
+@media (prefers-color-scheme: dark) { .tag.more { background: #3a1f1c; } .tag.less { background: #1c3322; } }

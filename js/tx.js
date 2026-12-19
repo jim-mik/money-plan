@@ -31,6 +31,7 @@ export const DEFAULT_RULES = [
 // (잔액수정 is the app's balance fix, not spending).
 export const LEDGER_RULES = [
   { c1: '잔액 ?수정|잔액 ?조정', group: 'ignore', label: '잔액 수정' },
+  { type: '수입', c1: '증여', group: 'ignore', label: '받은 증여' }, // family support, not income
   { type: '이체', group: 'transfer' },
   { type: '수입', group: 'income' },
   { type: '지출', c2: '.*이자', group: 'loan', label: '대출 이자' },
