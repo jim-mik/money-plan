@@ -33,7 +33,7 @@ export function render() {
   const labels = rows.map((r) => monthLabel(r.ym, true));
   h += '<h2>잔액 변화 <small>월말, 만원</small></h2>' + lines(labels, ls.map((l) => ({ name: l.name, values: rows.map((r) => r.loans[l.id]) })));
 
-  if (!ls.length) return h + '<div class="box">계획에 대출이 없다. 더보기 -> 계획 고치기 -> 대출에서 넣는다.</div>';
+  if (!ls.length) return h + '<div class="box">계획에 대출이 없어요. 더보기 > 계획 고치기 > 대출에서 넣을 수 있어요.</div>';
   // calculators
   const opts = ls.map((l) => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('');
   h += `<h2>미리 갚으면</h2><div class="box"><div class="form">
@@ -58,10 +58,10 @@ export function bind(root) {
     if (!l) return;
     const amt = Number(root.querySelector('#pp-amt').value) || 0;
     const e = prepayEffect(l, Number(l.balance) || 0, amt);
-    const feeTxt = l.feeRate == null ? '요율 미입력 (은행 앱에서 조회)' : `${fmt(e.fee, { dec: 2 })}만`;
+    const feeTxt = l.feeRate == null ? '요율을 넣어 주세요 (은행 앱에서 확인)' : `${fmt(e.fee, { dec: 2 })}만`;
     let s = `<div class="row"><span>중도상환해약금</span><b>${feeTxt}</b></div><div class="row"><span>줄어드는 이자</span><b>월 ${fmt(e.interestPerMonth)}만, 연 ${fmt(e.interestPerYear)}만</b></div>`;
     if (e.monthsSaved != null) s += `<div class="row"><span>상환 기간</span><b>${e.monthsSaved}개월 단축</b></div><div class="row"><span>남은 기간 이자 합계</span><b>${fmt(e.interestSaved)}만 덜 냄</b></div>`;
-    if (l.type === 'bullet') s += '<div class="info">일시상환 대출은 갚은 만큼 다음 달부터 이자가 준다.</div>';
+    if (l.type === 'bullet') s += '<div class="info">일시상환 대출은 갚은 만큼 다음 달부터 이자가 줄어요.</div>';
     root.querySelector('#pp-out').innerHTML = s;
   };
   root.querySelector('#pp-loan')?.addEventListener('change', pp);
@@ -75,7 +75,7 @@ export function bind(root) {
     const n = monthDiff(from, ym) + 1;
     if (!(n > 0)) { root.querySelector('#tg-out').innerHTML = ''; return; }
     const extra = extraToFinish(l, Number(l.balance) || 0, n);
-    root.querySelector('#tg-out').innerHTML = `<div class="row"><span>매달 더 갚을 돈</span><b>${fmt(extra)}만</b></div><div class="info">${monthLabel(from)}부터 ${n}개월, 지금 상환액 ${fmt(l.payment)}만에 더하는 금액이다.</div>`;
+    root.querySelector('#tg-out').innerHTML = `<div class="row"><span>매달 더 갚을 돈</span><b>${fmt(extra)}만</b></div><div class="info">${monthLabel(from)}부터 ${n}개월 동안 지금 내는 ${fmt(l.payment)}만에 더 얹어 내는 금액이에요.</div>`;
   };
   root.querySelector('#tg-loan')?.addEventListener('change', tg);
   root.querySelector('#tg-ym')?.addEventListener('input', tg);

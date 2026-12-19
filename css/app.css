@@ -126,3 +126,7 @@ input[type=text], input[type=number], input[type=month], select { font: inherit;
   .kv { grid-template-columns: auto 1fr; }
 }
 @media print { #tabs, .btn, .mini { display: none; } main { padding: 0; } }
+.sheet-wrap { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
+.sheet { background: var(--card); width: 100%; max-width: 560px; border-radius: 16px 16px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 8px; }
+.sheet-t { font-weight: 600; margin-bottom: 4px; }
+details.more { margin: 6px 0 12px; } details.more summary { cursor: pointer; color: var(--acc); font-size: 14px; }

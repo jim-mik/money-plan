@@ -35,7 +35,7 @@ export const SECTIONS = {
     { f: 'feeRate', label: '중도상환해약금 (%)', t: 'num' }, { f: 'account', label: '나가는 통장' }, { f: 'auto', label: '자동이체', t: 'bool' },
     { f: 'from', label: '시작 달', t: 'month' }, { f: 'note', label: '메모' }, { f: 'off', label: '끄기', t: 'bool' }],
   add: () => ({ id: uid('L'), name: '새 대출', type: 'annuity', balance: 0, rate: 0, payment: 0 }) },
-  events: { title: '일정', hint: '미리 갚기, 돈 옮기기, 한 번 들고 나는 돈, 할 일', list: 'events', fields: [
+  events: { title: '일정', hint: '미리 갚기, 돈 옮기기, 한 번만 들어오거나 나가는 돈, 할 일', list: 'events', fields: [
     { f: 'month', label: '달', t: 'month' }, { f: 'kind', label: '종류', t: 'sel', opts: () => Object.entries(EVENT_KINDS) },
     { f: 'name', label: '이름' }, { f: 'amount', label: '금액 (만원)', t: 'num' },
     { f: 'loan', label: '갚을 대출', t: 'sel', opts: loanOpts, show: (r) => r.kind === 'prepay' },
@@ -47,13 +47,13 @@ export const SECTIONS = {
     { f: 'on', label: '남는 돈 자동 배분', t: 'bool' }, { f: 'floor', label: '항상 남길 최소 여유 자금 (만원)', t: 'num' },
     { f: 'min', label: '이보다 적으면 옮기지 않음 (만원)', t: 'num' }, { f: 'unit', label: '옮기는 단위 (만원)', t: 'num' }, { f: 'lookahead', label: '앞으로 몇 개월을 버틸지', t: 'num' }],
   sub: { title: '보내는 순서', list: (p) => (p.sweep.targets ||= []), fields: [
-    { f: 'pool', label: '통장', t: 'sel', opts: poolOpts() }, { f: 'loan', label: '또는 대출', t: 'sel', opts: loanOpts }, { f: 'upTo', label: '통장은 이 금액까지 (비우면 끝없이)', t: 'num' }],
+    { f: 'pool', label: '통장', t: 'sel', opts: poolOpts() }, { f: 'loan', label: '또는 대출', t: 'sel', opts: loanOpts }, { f: 'upTo', label: '통장은 이 금액까지 (비우면 제한 없음)', t: 'num' }],
   add: () => ({ pool: '', loan: '' }), order: true } },
   goals: { title: '목표', hint: '비상금, 대출 다 갚기', list: 'goals', fields: [
     { f: 'name', label: '이름' }, { f: 'pool', label: '통장 잔액 목표', t: 'sel', opts: poolOpts() }, { f: 'loan', label: '또는 대출 0 목표', t: 'sel', opts: loanOpts },
     { f: 'target', label: '목표 금액 (만원)', t: 'num' }, { f: 'due', label: '언제까지', t: 'month' }, { f: 'note', label: '메모' }],
   add: () => ({ id: uid('g'), name: '새 목표' }) },
-  budget: { title: '분류별 생활비 예산', hint: '뱅크샐러드 대분류별, 이번 달 실제와 비교', map: 'budget' },
+  budget: { title: '분류별 생활비 예산', hint: '뱅크샐러드 대분류별로 이번 달 실제와 비교', map: 'budget' },
   rules: { title: '분류 규칙', hint: '거래 내용으로 대출, 저축, 제외 등 정하기', list: 'rules', fields: [
     { f: 'match', label: '내용에 들어 있는 글자 (정규식 가능)' }, { f: 'pay', label: '결제수단에 들어 있는 글자' },
     { f: 'type', label: '타입 (지출, 수입, 이체)' }, { f: 'c1', label: '대분류' }, { f: 'c2', label: '소분류' },
@@ -100,9 +100,9 @@ function listHtml(sec, plan, path) {
 export function render({ args }) {
   const plan = state.plan;
   const sec = SECTIONS[args[0]];
-  if (!sec || !plan) return '<h1>계획 고치기</h1><div class="info">없는 항목이다.</div>';
+  if (!sec || !plan) return '<h1>계획 고치기</h1><div class="info">없는 항목이에요.</div>';
   let h = `<div id="ed"><div class="crumb"><a href="#/settings">더보기</a></div><h1>${esc(sec.title)}</h1>`;
-  if (sec.hint) h += `<div class="info">${esc(sec.hint)}. 고치면 바로 저장된다.</div>`;
+  if (sec.hint) h += `<div class="info">${esc(sec.hint)}. 고치면 바로 저장돼요.</div>`;
   if (sec.obj) {
     const o = sec.obj(plan);
     h += `<div class="erow" data-path="obj"><div class="ef">${sec.fields.map((fd) => input(fd, o, plan)).join('')}</div></div>`;
@@ -111,7 +111,7 @@ export function render({ args }) {
     const m = (plan[sec.map] ||= {});
     h += '<div class="erow" data-path="map"><div class="ef">' + Object.entries(m).map(([k, v]) => `<label>${esc(k)}<input type="number" step="any" inputmode="decimal" data-k="${esc(k)}" value="${v}"></label>`).join('') + '</div></div>';
     h += '<div class="form"><label>새 분류<input id="nk" type="text" placeholder="예: 식비"></label><button class="btn ghost" id="addk">추가</button></div>';
-    h += '<div class="info">값을 비우면 그 분류는 지워진다. 지출 탭의 "중간값으로 채우기"로 한 번에 채울 수 있다.</div>';
+    h += '<div class="info">값을 비우면 그 분류는 지워져요. 지출 탭의 "보통 달 금액으로 예산 정하기"로 한 번에 채울 수도 있어요.</div>';
   } else {
     if (sec.group === 'income' || sec.group === 'fixed') h += '<div class="info">언제: 매월 / 4,8 (매년 4월과 8월) / 6:15, 9:36 (6월 15만, 9월 36만) / 2027-04 (그 달 한 번)</div>';
     h += listHtml(sec, plan, 'list');
@@ -150,7 +150,7 @@ export function bind(main, ctx) {
     if (v === null || v === '') delete row[el.dataset.f]; else row[el.dataset.f] = v;
     if (el.dataset.f === 'kind' && row.kind === 'cash') row.id = 'cash';
     await ctx.save(['plan']);
-    toast('저장했다', 1200);
+    toast('저장했어요', 1200);
   });
   root.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', async () => {
     const s = secOf(b.dataset.add);
@@ -159,7 +159,7 @@ export function bind(main, ctx) {
     await ctx.save(['plan']);
   }));
   root.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
-    if (!confirm('이 줄을 지울까?')) return;
+    if (!confirm('이 항목을 지울까요?')) return;
     const box = b.closest('.erow');
     const s = secOf(box.dataset.path);
     const row = rowsOf(s, plan)[Number(box.dataset.i)];

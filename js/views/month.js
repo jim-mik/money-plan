@@ -36,10 +36,10 @@ export function render({ args }) {
   h += `<div class="cards">
     <div class="card"><div class="cl">들어올 돈</div><div class="cv">${fmt(row.income)}</div><div class="cn">만원</div></div>
     <div class="card"><div class="cl">나갈 돈</div><div class="cv">${fmt(out)}</div><div class="cn">대출 ${fmt(row.loan)}, 저축 ${fmt(row.saving)}</div></div>
-    <div class="card"><div class="cl">남는 돈</div><div class="cv ${row.net < 0 ? 'neg' : ''}">${fmt(row.net, { sign: true })}</div><div class="cn">한 번 들고 나는 돈 포함</div></div>
-    <div class="card"><div class="cl">월말 여유 자금</div><div class="cv ${row.cashEnd < 0 ? 'neg' : ''}">${fmt(row.cashEnd)}</div><div class="cn">${row.reserve != null ? `앞으로 모자랄 돈 ${fmt(row.reserve)} 대비` : ''}</div></div>
+    <div class="card"><div class="cl">남는 돈</div><div class="cv ${row.net < 0 ? 'neg' : ''}">${fmt(row.net, { sign: true })}</div><div class="cn">이번 달만 있는 돈 포함</div></div>
+    <div class="card"><div class="cl">월말 여유 자금</div><div class="cv ${row.cashEnd < 0 ? 'neg' : ''}">${fmt(row.cashEnd)}</div><div class="cn">${row.reserve != null ? `앞으로 모자랄 돈 ${fmt(row.reserve)}만 대비` : ''}</div></div>
   </div>`;
-  for (const w of row.warn) h += `<div class="box warn">${esc(w)}. 1년 계획에서 생활비나 일정을 조정한다.</div>`;
+  for (const w of row.warn) h += `<div class="box warn">${esc(w)}. 1년 계획에서 생활비나 일정을 조정해 주세요.</div>`;
 
   // payday transfers by account
   const byAcc = new Map();
@@ -84,9 +84,9 @@ export function render({ args }) {
   h += '<h2>남는 돈 보내기</h2><div class="list">';
   if (sweeps.length) {
     for (const s of sweeps) h += check(ym, s.key, `${esc(s.name)} ${fmt(s.amount)}만`, s.fee ? `해약금 ${fmt(s.fee, { dec: 2 })}만` : s.pool ? '여유 자금에서 옮기기' : '');
-    h += `<div class="info">여유 자금에는 ${fmt(row.cashEnd)}만을 남긴다. 앞으로 12개월 중 모자라는 달을 버틸 돈 ${fmt(row.reserve || 0)}만에 최소 ${fmt(plan.sweep?.floor ?? 100)}만을 더한 금액이다.</div>`;
+    h += `<div class="info">여유 자금에는 ${fmt(row.cashEnd)}만을 남겨요. 앞으로 12개월 동안 모자란 달을 버틸 ${fmt(row.reserve || 0)}만에 기본 ${fmt(plan.sweep?.floor ?? 100)}만을 더한 금액이에요.</div>`;
   } else {
-    h += `<div class="info">이번 달은 따로 보낼 돈이 없다. 남는 돈 ${fmt(row.net, { sign: true })}만은 여유 자금에 둔다${row.reserve ? ` (앞으로 모자랄 돈 ${fmt(row.reserve)}만 대비)` : ''}.</div>`;
+    h += `<div class="info">이번 달은 따로 보낼 돈이 없어요. 남는 돈 ${fmt(row.net, { sign: true })}만은 여유 자금에 그대로 두세요${row.reserve ? `. 앞으로 모자랄 ${fmt(row.reserve)}만에 대비하는 돈이에요` : ''}.</div>`;
   }
   h += '</div>';
 
@@ -97,7 +97,7 @@ export function render({ args }) {
     const liv = act.living || {};
     const budget = plan.budget || {};
     const livTotal = Object.values(liv).reduce((a, b) => a + b, 0);
-    h += `<h2>이번 달 실제 지출 <small>뱅크샐러드 기준</small></h2><div class="box">`;
+    h += `<h2>이번 달 실제로 쓴 돈</h2><div class="box">`;
     h += `<div class="row"><span>생활비</span><b>${fmt(livTotal)} / ${fmt(row.living)}만</b></div>${meter(livTotal, row.living)}`;
     const cats = [...new Set([...Object.keys(budget), ...Object.keys(liv)])].sort((a, b) => (liv[b] || 0) - (liv[a] || 0));
     h += '<div class="tw"><table><thead><tr><th>분류</th><th>실제</th><th>예산</th></tr></thead><tbody>';

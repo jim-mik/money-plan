@@ -17,7 +17,7 @@ export function render() {
   const principal = sum(first12, (r) => sum(r.lines.filter((l) => l.group === 'loan'), (l) => l.principal || 0) + sum(r.lines.filter((l) => (l.group === 'sweep' && l.loanId) || (l.group === 'event' && l.kind === 'prepay' && l.on)), (l) => l.amount));
   const saved = sum(first12, (r) => sum(r.lines.filter((l) => l.group === 'saving'), (l) => l.amount) + sum(r.lines.filter((l) => l.group === 'sweep' && l.pool), (l) => l.amount));
 
-  let h = `<h1>1년 계획 <small>${monthLabel(rows[0].ym)} 부터 ${rows.length}개월</small></h1>`;
+  let h = `<h1>1년 계획 <small>${monthLabel(rows[0].ym)}부터 ${rows.length}개월</small></h1>`;
   h += `<div class="cards">
     <div class="card"><div class="cl">12개월 수입</div><div class="cv">${money(inc)}</div><div class="cn">월 평균 ${fmt(inc / 12)}만</div></div>
     <div class="card"><div class="cl">12개월 정기 지출</div><div class="cv">${money(out)}</div><div class="cn">월 평균 ${fmt(out / 12)}만</div></div>
@@ -25,7 +25,7 @@ export function render() {
     <div class="card"><div class="cl">모으기</div><div class="cv">${money(saved)}</div><div class="cn">저축 + 비상금 + 투자</div></div>
   </div>`;
   const neg = rows.filter((r) => r.cashEnd < 0);
-  if (neg.length) h += `<div class="box warn">${neg.map((r) => monthLabel(r.ym, true)).join(', ')}에 ${esc(cashName)}이 모자란다.</div>`;
+  if (neg.length) h += `<div class="box warn">${neg.map((r) => monthLabel(r.ym, true)).join(', ')}에 ${esc(cashName)}이 모자라요.</div>`;
 
   // proposals
   const props = (plan.events || []).filter((e) => e.proposal);
@@ -56,7 +56,7 @@ export function render() {
     h += `<tr><th><a href="#/month/${r.ym}">${monthLabel(r.ym, true)}</a></th><td class="n">${fmt(r.income, { dec: 0 })}</td><td class="n">${fmt(r.loan, { dec: 0 })}</td><td class="n">${fmt(r.fixed, { dec: 0 })}</td><td class="n">${fmt(r.living, { dec: 0 })}</td><td class="n">${fmt(r.saving, { dec: 0 })}</td><td class="n">${r.events ? fmt(r.events, { sign: true, dec: 0 }) : ''}</td><td class="n ${r.net < 0 ? 'neg' : 'pos'}">${fmt(r.net, { sign: true, dec: 0 })}</td><td class="n">${r.sweep ? fmt(r.sweep, { dec: 0 }) : ''}</td><td class="n b ${r.cashEnd < 0 ? 'neg' : ''}">${fmt(r.cashEnd, { dec: 0 })}</td></tr>`;
   }
   h += '</tbody></table></div>';
-  h += '<div class="info">남는 돈 = 수입 - 대출 - 고정 - 생활 - 저축 + 한 번 들고 나는 돈. 보내기 = 앞으로 12개월을 버틸 여유 자금을 남기고 비상금, 대출, 투자로 보낸 돈.</div>';
+  h += '<div class="info">남는 돈은 수입에서 대출, 고정지출, 생활비, 저축을 빼고 이번 달만 있는 돈을 더한 금액이에요. 보내기는 앞으로 12개월을 버틸 여유 자금을 남기고 비상금, 대출, 투자로 옮긴 돈이에요.</div>';
 
   // goals
   const gs = goalStatus(plan, proj);

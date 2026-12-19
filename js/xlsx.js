@@ -19,12 +19,12 @@ export function unzip(buf) {
   for (let i = b.length - 22; i >= Math.max(0, b.length - 22 - 65535); i--) {
     if (u32(b, i) === 0x06054b50) { eocd = i; break; }
   }
-  if (eocd < 0) throw new Error('엑셀(xlsx) 파일이 아닙니다');
+  if (eocd < 0) throw new Error('엑셀(xlsx) 파일이 아니에요');
   const count = u16(b, eocd + 10);
   let p = u32(b, eocd + 16);
   const files = new Map();
   for (let k = 0; k < count; k++) {
-    if (u32(b, p) !== 0x02014b50) throw new Error('압축 목록을 읽지 못했습니다');
+    if (u32(b, p) !== 0x02014b50) throw new Error('압축 파일을 읽지 못했어요');
     const method = u16(b, p + 10);
     const csize = u32(b, p + 20);
     const nlen = u16(b, p + 28), xlen = u16(b, p + 30), clen = u16(b, p + 32);
@@ -93,7 +93,7 @@ export async function readXlsx(buf) {
   const read = async (n) => (files.has(n) ? td.decode(await files.get(n)()) : null);
 
   const wb = await read('xl/workbook.xml');
-  if (!wb) throw new Error('엑셀 통합 문서가 없습니다');
+  if (!wb) throw new Error('엑셀 내용을 찾지 못했어요');
   const rels = (await read('xl/_rels/workbook.xml.rels')) || '';
   const relMap = {};
   for (const m of rels.matchAll(/<(?:\w+:)?Relationship\b[^>]*>/g)) relMap[attr(m[0], 'Id')] = attr(m[0], 'Target');

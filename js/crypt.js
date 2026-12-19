@@ -33,6 +33,6 @@ export async function decryptJSON(enc, pass) {
     const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(enc.iv) }, key, unb64(enc.ct));
     return JSON.parse(td.decode(pt));
   } catch {
-    throw new Error('암호가 맞지 않습니다');
+    throw new Error('암호가 맞지 않아요');
   }
 }

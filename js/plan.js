@@ -200,7 +200,7 @@ export function project(plan, opts = {}) {
       lines.push(...sweeps);
 
       const warn = [];
-      if (pools.cash < 0) warn.push(`${poolName(plan, 'cash')}이 ${round1(-pools.cash)}만 모자란다`);
+      if (pools.cash < 0) warn.push(`${poolName(plan, 'cash')}이 ${round1(-pools.cash)}만 모자라요`);
 
       rows.push({
         ym, lines, income, loan: loanOut, fixed, living, saving, events: evNet, fees,

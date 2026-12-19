@@ -47,7 +47,7 @@ export function render() {
   h += '<div class="tw"><table><thead><tr><th>구분</th><th>금액 (만원)</th><th>비중</th></tr></thead><tbody>';
   for (const [g, v] of [...groups.entries()].sort((a, b) => b[1] - a[1])) h += `<tr><td>${esc(g)}</td><td class="n">${fmt(v, { dec: 0 })}</td><td class="n">${ta ? Math.round((100 * v) / ta) : 0}%</td></tr>`;
   h += '</tbody></table></div>';
-  if (manual.length) h += `<div class="info">직접 입력: ${manual.map((a) => `${esc(a.name)} ${money(Number(a.amount) || 0)}`).join(', ')}. 바꾸려면 설정 -> 직접 입력 자산.</div>`;
+  if (manual.length) h += `<div class="info">직접 입력: ${manual.map((a) => `${esc(a.name)} ${money(Number(a.amount) || 0)}`).join(', ')}. 바꾸려면 더보기 > 직접 입력 자산으로 가세요.</div>`;
 
   if (snap?.invest?.length) {
     const inv = [...snap.invest].sort((a, b) => b.value - a.value);
@@ -61,6 +61,6 @@ export function render() {
     for (const x of snap.insurance) h += `<div class="row"><span>${esc(x.name)}<br><small>${esc(x.org)}, ${esc(x.status)}, ${esc(String(x.start).slice(0, 10))} ~ ${esc(String(x.end).slice(0, 10))}</small></span></div>`;
     h += '</div>';
   }
-  if (!snap) h += '<div class="info">뱅크샐러드 엑셀을 가져오면 계좌, 투자, 보험 현황이 여기에 나온다.</div>';
+  if (!snap) h += '<div class="info">뱅크샐러드 엑셀을 가져오면 계좌, 투자, 보험이 여기에 나와요.</div>';
   return h;
 }

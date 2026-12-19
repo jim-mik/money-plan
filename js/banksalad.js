@@ -141,7 +141,7 @@ export async function parseBanksalad(buf, fileName = '') {
   const { sheets } = await readXlsx(buf);
   const txSheet = sheets.find((s) => s.name.includes('가계부')) || sheets.find((s) => s.rows.some((r) => r.includes('날짜') && r.includes('금액')));
   const sumSheet = sheets.find((s) => s.name.includes('현황'));
-  if (!txSheet && !sumSheet) throw new Error('뱅크샐러드 내보내기 파일이 아닙니다 (가계부 내역 시트 없음)');
+  if (!txSheet && !sumSheet) throw new Error('뱅크샐러드 엑셀이 아니에요 (가계부 내역 시트가 없어요)');
   const tx = txSheet ? parseTx(txSheet.rows) : [];
   const dates = tx.map((x) => x.d).sort();
   const range = rangeFromName(fileName) || (dates.length ? [dates[0], dates[dates.length - 1]] : null);

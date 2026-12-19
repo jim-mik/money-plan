@@ -3,9 +3,10 @@
 import * as db from './db.js';
 import { project } from './plan.js';
 import { byMonth, fullMonths, filterPerson } from './tx.js';
-import { mergeTx } from './banksalad.js';
+import { unify } from './unify.js';
 
-// tx: Banksalad rows (merged by date range). ledger: the 편한가계부 book (replaced whole on each import).
+// tx: Banksalad rows, each with its owner (who), merged per owner by date range. ledger: the 편한가계부 book
+// (replaced whole on each import). The app shows one history made from both (history()).
 export const state = { plan: null, tx: [], checks: {}, snapshot: null, imports: [], ledger: [], ledgerInfo: null, demo: false };
 const KEYS = ['plan', 'tx', 'checks', 'snapshot', 'imports', 'ledger', 'ledgerInfo', 'demo'];
 let cache = {};
@@ -27,22 +28,23 @@ export function projection() {
   return (cache.proj ||= project(state.plan));
 }
 
-export function monthly() {
-  if (!cache.bm) {
-    const rules = state.plan?.rules || [];
-    cache.bm = byMonth(state.tx, rules);
-    const range = state.imports.length ? [state.imports.map((i) => i.from).sort()[0], state.imports.map((i) => i.to).sort().pop()] : null;
-    cache.months = fullMonths(state.tx, range);
-  }
-  return { bm: cache.bm, months: cache.months };
+// The joined history and how the two records matched (see unify.js).
+export function history() {
+  if (!cache.hist) cache.hist = unify(state.tx, state.ledger, { people: state.plan?.people || [], imports: state.imports });
+  return cache.hist;
 }
 
-// Monthly totals for one source ('bank' or 'ledger') and person ('all', a person id, or 'other').
-export function monthlyOf(src, person = 'all') {
-  if (src !== 'ledger') return monthly();
-  const key = `ledger:${person}`;
+// The person the plan is for (its budget and actual spending): plan.self, else everyone.
+export function planPerson() {
+  const p = state.plan;
+  return p?.self && (p.people || []).some((x) => x.id === p.self) ? p.self : 'all';
+}
+
+// Monthly totals of the history for one person ('all', a person id, or 'other').
+export function monthly(person = planPerson()) {
+  const key = `m:${person}`;
   if (!cache[key]) {
-    const tx = filterPerson(state.ledger, state.plan?.people || [], person);
+    const tx = filterPerson(history().rows, state.plan?.people || [], person);
     cache[key] = { tx, bm: byMonth(tx, state.plan?.rules || []), months: fullMonths(tx, null) };
   }
   return cache[key];
@@ -56,12 +58,18 @@ export async function importLedger(parsed, fileName) {
   await save(['ledger', 'ledgerInfo']);
 }
 
-export async function importBanksalad(parsed, fileName) {
+// A Banksalad file belongs to one person (who, '' when the plan has no people): it replaces that person's rows
+// in the days it covers.
+export async function importBanksalad(parsed, fileName, who = '') {
   const { tx, range, snapshot } = parsed;
-  if (range) state.tx = mergeTx(state.tx, tx, range);
-  if (snapshot && (!state.snapshot || (snapshot.asof || '') >= (state.snapshot.asof || ''))) state.snapshot = snapshot;
-  state.imports = state.imports.filter((i) => !(range && i.from === range[0] && i.to === range[1]));
-  state.imports.push({ file: fileName, from: range?.[0], to: range?.[1], rows: tx.length, at: new Date().toISOString() });
+  const rows = tx.map((t) => ({ ...t, who }));
+  if (range) {
+    const kept = state.tx.filter((x) => (x.who || '') !== who || x.d < range[0] || x.d > range[1]);
+    state.tx = kept.concat(rows).sort((a, b) => (a.d + a.t < b.d + b.t ? 1 : -1));
+  }
+  if (snapshot && (!who || who === planPerson()) && (!state.snapshot || (snapshot.asof || '') >= (state.snapshot.asof || ''))) state.snapshot = snapshot;
+  state.imports = state.imports.filter((i) => !(range && (i.who || '') === who && i.from === range[0] && i.to === range[1]));
+  state.imports.push({ file: fileName, who, from: range?.[0], to: range?.[1], rows: tx.length, at: new Date().toISOString() });
   await save(['tx', 'snapshot', 'imports']);
 }
 
@@ -70,7 +78,7 @@ export function bundle() {
 }
 
 export async function loadBundle(b, { demo = false } = {}) {
-  if (!b || (b.kind !== 'money-plan-data' && b.kind !== 'money-plan')) throw new Error('계획 파일이 아닙니다');
+  if (!b || (b.kind !== 'money-plan-data' && b.kind !== 'money-plan')) throw new Error('계획 파일이 아니에요');
   if (b.kind === 'money-plan') { state.plan = b; } else {
     state.plan = b.plan || state.plan;
     if (b.tx) state.tx = b.tx;

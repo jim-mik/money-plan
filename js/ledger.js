@@ -33,7 +33,7 @@ export function ledgerSheet(wb) {
 // rows: one sheet as arrays. today ('YYYY-MM-DD'): rows dated later are typos in the book and are left out.
 export function parseLedgerRows(rows, { today } = {}) {
   const h = findHeader(rows);
-  if (!h) throw new Error('편한가계부 엑셀이 아닙니다');
+  if (!h) throw new Error('편한가계부 엑셀이 아니에요');
   const { idx } = h;
   const tx = [];
   let future = 0, skipped = 0;
@@ -62,6 +62,6 @@ export function parseLedgerRows(rows, { today } = {}) {
 
 export async function parseLedger(buf, { today } = {}) {
   const sheet = ledgerSheet(await readXlsx(buf));
-  if (!sheet) throw new Error('편한가계부 엑셀이 아닙니다');
+  if (!sheet) throw new Error('편한가계부 엑셀이 아니에요');
   return parseLedgerRows(sheet.rows, { today });
 }

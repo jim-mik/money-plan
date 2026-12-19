@@ -13,7 +13,7 @@ import * as edit from './views/edit.js';
 import * as welcome from './views/welcome.js';
 import { demoPlan, demoTx } from './demo.js';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 
 const TABS = [
   ['month', '이번 달'], ['year', '1년 계획'], ['loans', '대출'], ['spend', '지출'], ['more', '더보기'],
@@ -37,11 +37,11 @@ export async function render() {
   const view = VIEWS[name] || month;
   const ctx = { args: r.args, route: name, rerender: render, save: async (keys) => { await save(keys); invalidate(); await render(); } };
   try {
-    main().innerHTML = (state.demo ? '<div class="demo-bar">예시 데이터를 보고 있다. 더보기 -> 데이터에서 내 파일을 가져온다.</div>' : '') + view.render(ctx);
+    main().innerHTML = (state.demo ? '<div class="demo-bar">예시 데이터를 보고 있어요. 더보기 > 가져오기에서 내 파일을 불러올 수 있어요.</div>' : '') + view.render(ctx);
     view.bind?.(main(), ctx);
   } catch (e) {
     console.error(e);
-    main().innerHTML = `<div class="box warn"><b>화면을 그리지 못했다</b><br>${esc(e.message)}</div>`;
+    main().innerHTML = `<div class="box warn"><b>화면을 그리지 못했어요</b><br>${esc(e.message)}</div>`;
   }
   const tab = ['assets', 'guide', 'settings', 'edit', 'more'].includes(name) ? 'more' : name;
   document.getElementById('tabs').innerHTML = TABS.map(([id, label]) => `<a href="#/${id}" class="${tab === id ? 'on' : ''}">${label}</a>`).join('');
@@ -50,7 +50,7 @@ export async function render() {
 
 export async function startDemo() {
   await loadBundle({ kind: 'money-plan-data', plan: demoPlan(), tx: demoTx(), checks: {}, snapshot: null, imports: [] }, { demo: true });
-  toast('예시 데이터를 불러왔다');
+  toast('예시 데이터를 불러왔어요');
   go('month');
   await render();
 }

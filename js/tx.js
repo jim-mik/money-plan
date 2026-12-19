@@ -46,7 +46,12 @@ function hit(pattern, value) {
 
 export function ruleMatches(r, x) {
   if (r.off) return false;
-  if (r.src && r.src !== (x.src || 'banksalad')) return false;
+  if (r.src) {
+    // 'ledger' rules read the book's categories; 'banksalad' rules read Banksalad's text and accounts, which a row
+    // of the joined history keeps whenever Banksalad saw it (x.from 'bank' or 'both').
+    const ok = r.src === 'ledger' ? x.src === 'ledger' : x.from ? x.from !== 'ledger' : x.src !== 'ledger';
+    if (!ok) return false;
+  }
   if (r.match && !hit(r.match, x.memo)) return false;
   if (r.pay && !hit(r.pay, x.pay)) return false;
   if (r.type && !new RegExp(`^(${r.type})$`).test(x.type)) return false;
@@ -70,8 +75,10 @@ export function classify(x, rules = []) {
   return { group: 'ignore', label: '기타' };
 }
 
-// Who a row belongs to: the first person in the plan whose pattern matches the account (결제수단 / 자산), else ''.
+// Who a row belongs to: its owner when known (x.who), else the first person in the plan whose pattern matches the
+// account (결제수단 / 자산), else ''.
 export function personOf(x, people = []) {
+  if (x.who != null) return x.who || '';
   for (const p of people) if (p.match && hit(p.match, x.pay)) return p.id;
   return '';
 }

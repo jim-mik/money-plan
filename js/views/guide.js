@@ -6,7 +6,7 @@ import { render as md } from '../md.js';
 
 export function render({ args }) {
   const pages = state.plan?.pages || [];
-  if (!pages.length) return '<h1>안내</h1><div class="info">계획 파일에 안내 페이지가 없다.</div>';
+  if (!pages.length) return '<h1>안내</h1><div class="info">계획 파일에 안내 페이지가 없어요.</div>';
   const id = args[0];
   const page = pages.find((p) => p.id === id);
   if (page) {

@@ -92,3 +92,19 @@ export function toast(msg, ms = 2600) {
   clearTimeout(toast._h);
   toast._h = setTimeout(() => t.classList.remove('show'), ms);
 }
+
+// A small bottom sheet with one button per option; resolves to the chosen value, or null when closed.
+export function choose(title, options) {
+  return new Promise((resolve) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'sheet-wrap';
+    wrap.innerHTML = `<div class="sheet"><div class="sheet-t">${esc(title)}</div>${options.map(([v, l], i) => `<button class="btn" data-i="${i}">${esc(l)}</button>`).join('')}<button class="btn ghost" data-i="-1">닫기</button></div>`;
+    const done = (v) => { wrap.remove(); resolve(v); };
+    wrap.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-i]');
+      if (b) done(Number(b.dataset.i) >= 0 ? options[Number(b.dataset.i)][0] : null);
+      else if (e.target === wrap) done(null);
+    });
+    document.body.appendChild(wrap);
+  });
+}
