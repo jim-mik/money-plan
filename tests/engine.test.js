@@ -4,7 +4,7 @@ import { project, amountIn, parseWhen, formatWhen, goalStatus } from '../js/plan
 import { annuityPayment, monthsLeft, prepayEffect, step } from '../js/loans.js';
 import { addMonths, monthDiff, fmt } from '../js/util.js';
 import { demoPlan } from '../js/demo.js';
-import { classify, byMonth, fullMonths } from '../js/tx.js';
+import { classify, byMonth, fullMonths, sparseMonths } from '../js/tx.js';
 import { encryptJSON, decryptJSON } from '../js/crypt.js';
 import { render } from '../js/md.js';
 
@@ -99,4 +99,16 @@ test('markdown subset', () => {
   assert.match(h, /href="#\/guide\/tax"/);
   assert.equal(fmt(28.68), '28.7');
   assert.equal(fmt(1234.4), '1,234');
+});
+
+test('export ranges wider than the data, and nearly empty files', () => {
+  // A whole year asked for, but the accounts were linked on the 5th of its last month: that month is partial.
+  const tx = [{ d: '2024-06-05' }, { d: '2024-07-10' }, { d: '2024-08-31' }];
+  assert.deepEqual(fullMonths(tx, ['2024-01-01', '2024-08-31']), ['2024-07', '2024-08']);
+  // Data from the first day of the range keeps the first month.
+  assert.deepEqual(fullMonths([{ d: '2024-06-02' }, { d: '2024-07-10' }], ['2024-06-01', '2024-07-31']), ['2024-06', '2024-07']);
+  const few = Array.from({ length: 26 }, (_, i) => ({ d: `2022-${String(1 + (i % 12)).padStart(2, '0')}-10` }));
+  assert.equal(sparseMonths(few), 12);
+  const many = Array.from({ length: 300 }, (_, i) => ({ d: `2024-0${1 + (i % 6)}-10` }));
+  assert.equal(sparseMonths(many), 0);
 });

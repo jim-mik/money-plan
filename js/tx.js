@@ -74,13 +74,28 @@ export function groupTotal(monthEntry, group) {
   return Object.values((monthEntry || {})[group] || {}).reduce((a, b) => a + b, 0);
 }
 
+// Number of months a Banksalad file spans when it has too few rows to be a household's full record (under 20 a
+// month on average, e.g. a year exported from before most accounts were linked), else 0.
+export function sparseMonths(tx) {
+  if (!tx.length) return 0;
+  const ms = tx.map((t) => t.d.slice(0, 7)).sort();
+  const span = (Number(ms.at(-1).slice(0, 4)) - Number(ms[0].slice(0, 4))) * 12 + Number(ms.at(-1).slice(5)) - Number(ms[0].slice(5)) + 1;
+  return tx.length / span < 20 ? span : 0;
+}
+
 // Full months covered by the data (drops a partial first and last month).
 export function fullMonths(tx, range) {
   const months = [...new Set(tx.map(monthOf))].sort();
   if (!months.length) return [];
   let first = months[0], last = months[months.length - 1];
-  const from = range?.[0] || tx.reduce((a, x) => (x.d < a ? x.d : a), '9999');
-  const to = range?.[1] || tx.reduce((a, x) => (x.d > a ? x.d : a), '0000');
+  const txFrom = tx.reduce((a, x) => (x.d < a ? x.d : a), '9999');
+  const txTo = tx.reduce((a, x) => (x.d > a ? x.d : a), '0000');
+  // An export range that starts (or ends) in another month than the data, e.g. a whole year asked for before the
+  // accounts were linked, says nothing about the edge month: use the first (last) transaction day then.
+  let from = range?.[0] || txFrom;
+  if (from.slice(0, 7) < txFrom.slice(0, 7)) from = txFrom;
+  let to = range?.[1] || txTo;
+  if (to.slice(0, 7) > txTo.slice(0, 7)) to = txTo;
   if (from.slice(8) > '01') first = months[1] || first;
   const lastDay = new Date(Number(to.slice(0, 4)), Number(to.slice(5, 7)), 0).getDate();
   if (Number(to.slice(8)) < lastDay) last = months[months.length - 2] || last;

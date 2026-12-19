@@ -5,6 +5,7 @@ import { esc, money, toast, todayStr } from '../util.js';
 import { parseBanksalad } from '../banksalad.js';
 import { encryptJSON, decryptJSON, isEncrypted } from '../crypt.js';
 import { starterPlan } from '../starter.js';
+import { sparseMonths } from '../tx.js';
 import { SECTIONS } from './edit.js';
 import { go, render as rerenderApp, startDemo, VERSION } from '../app.js';
 import { persist } from '../db.js';
@@ -17,6 +18,8 @@ export async function importFile(file, ctx) {
     if (state.demo) await wipe();
     if (isZip) {
       const parsed = await parseBanksalad(buf, file.name);
+      const spanMonths = sparseMonths(parsed.tx);
+      if (spanMonths && !confirm(`이 파일은 거래가 ${parsed.tx.length}건뿐이다 (${spanMonths}개월). 그 시기에 뱅크샐러드에 연결된 계좌가 적었던 것으로 보이며, 가져오면 월 평균이 낮아진다. 그래도 가져올까?`)) return;
       if (!state.plan) {
         state.plan = starterPlan(parsed.tx, parsed.snapshot, parsed.range);
         await save(['plan']);

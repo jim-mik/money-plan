@@ -13,7 +13,7 @@ import * as edit from './views/edit.js';
 import * as welcome from './views/welcome.js';
 import { demoPlan, demoTx } from './demo.js';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 
 const TABS = [
   ['month', '이번 달'], ['year', '1년 계획'], ['loans', '대출'], ['spend', '지출'], ['more', '더보기'],
