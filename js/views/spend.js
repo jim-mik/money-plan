@@ -4,7 +4,7 @@
 
 import { state, history, monthly, planPerson } from '../store.js';
 import { esc, fmt, monthLabel, uid, won2man, median, toast } from '../util.js';
-import { compareToSurvey, SURVEY } from '../benchmark.js';
+import { compareToSurvey, sizeName, SURVEY_SOURCE } from '../benchmark.js';
 import { labelStats, bigRows, groupTotal, GROUP_NAMES, classify, yearAverages } from '../tx.js';
 import { recurring, categoryDetail } from '../recurring.js';
 import { lines } from '../charts.js';
@@ -102,22 +102,26 @@ export function render() {
   }
   if (!rec.monthly.length && !rec.yearly.length && !rec.occasional.length) h += '<div class="box">아직 반복되는 지출을 찾을 만큼 기록이 많지 않아요.</div>';
 
-  // compared with the average 4-person household
+  // compared with the national average for the family size of each month (plan.household)
   if (view.person === 'all' || !people.length) {
-    const cmp = compareToSurvey(tx, rules, last12);
+    const cmp = compareToSurvey(tx, rules, last12, plan.household);
+    const mixed = cmp.sizes.length > 1;
+    const avgName = mixed ? '같은 식구 수 가구' : sizeName(cmp.sizes[0]?.[0] || 4);
+    const sizeNote = !(plan.household || []).length ? ' 식구 수를 정하지 않아서 4인 가구로 봤어요. 더보기 > 식구 수에서 바꿀 수 있어요.'
+      : mixed ? ` 식구 수에 맞춰 ${cmp.sizes.map(([k, c]) => `${sizeName(k)} ${c}달`).join(', ')} 평균을 썼어요.` : '';
     const tone = cmp.ours > cmp.avg * 1.1 ? '많아요' : cmp.ours < cmp.avg * 0.9 ? '적어요' : '비슷해요';
-    h += `<h2>4인 가구 평균과 비교 <small>최근 1년, 한 달</small></h2><div class="info">우리 집 ${fmt(cmp.ours)}만, 평균 ${fmt(cmp.avg)}만으로 ${tone === '비슷해요' ? '평균과 비슷해요' : `평균보다 ${fmt(Math.abs(cmp.ours - cmp.avg))}만 ${tone}`}. 누르면 어떤 분류가 들어갔는지 보여요.</div><div class="list">`;
+    h += `<h2>${avgName} 평균과 비교 <small>최근 1년, 한 달</small></h2><div class="info">우리 집 ${fmt(cmp.ours)}만, 평균 ${fmt(cmp.avg)}만으로 ${tone === '비슷해요' ? '평균과 비슷해요' : `평균보다 ${fmt(Math.abs(cmp.ours - cmp.avg))}만 ${tone}`}. 누르면 어떤 분류가 들어갔는지 보여요.${sizeNote}</div><div class="list">`;
     for (const r of cmp.rows) {
       const tag = r.verdict === 'more' ? `<span class="tag more">${fmt(r.diff)}만 많아요</span>` : r.verdict === 'less' ? `<span class="tag less">${fmt(-r.diff)}만 적어요</span>` : '';
-      let body = `<div class="ex"><span>4인 가구 평균</span><b>${fmt(r.avg)}</b></div>`;
+      let body = `<div class="ex"><span>${avgName} 평균</span><b>${fmt(r.avg)}</b></div>`;
       body += r.labels.length ? '<h4>들어간 분류</h4>' + r.labels.map(([k, v]) => `<div class="ex"><span>${esc(k)}</span><b>${fmt(v)}</b></div>`).join('') : '<div class="info">이 분류에 들어간 지출이 없어요.</div>';
       if (r.verdict === 'more') body += `<div class="info">평균만큼 쓰면 한 달 약 ${fmt(r.diff)}만, 1년 약 ${fmt(r.diff * 12, { dec: 0 })}만을 아낄 수 있어요.</div>`;
       h += drow(`${esc(r.name)} ${tag}`, '', `${fmt(r.ours)}만`, `평균 ${fmt(r.avg)}`, body);
     }
     h += '</div>';
-    if (cmp.leftOut.total >= 1) h += `<div class="info">보험, 세금, 선물, 경조사, 가족 행사, 출산처럼 조사에서 소비로 보지 않거나 한 번뿐인 돈 (한 달 약 ${fmt(cmp.leftOut.total)}만)은 뺐어요. 비교 기준: ${esc(SURVEY.source)}.</div>`;
+    if (cmp.leftOut.total >= 1) h += `<div class="info">보험, 세금, 선물, 경조사, 가족 행사, 출산처럼 조사에서 소비로 보지 않거나 한 번뿐인 돈 (한 달 약 ${fmt(cmp.leftOut.total)}만)은 뺐어요. 비교 기준: ${esc(SURVEY_SOURCE)}.</div>`;
   } else {
-    h += '<div class="info">4인 가구 평균과 비교하려면 위에서 "전체"를 골라 주세요.</div>';
+    h += '<div class="info">가구 평균과 비교하려면 위에서 "전체"를 골라 주세요.</div>';
   }
 
   // living costs by category

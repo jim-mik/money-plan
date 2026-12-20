@@ -64,6 +64,9 @@ export const SECTIONS = {
   people: { title: '사람 구분', hint: '편한가계부 자산 이름으로 누가 낸 돈인지 나누기', list: 'people', fields: [
     { f: 'name', label: '이름' }, { f: 'match', label: '자산 이름에 들어 있는 글자 (정규식 가능)' }],
   add: () => ({ id: uid('p'), name: '새 사람', match: '' }) },
+  household: { title: '식구 수', hint: '가구 평균과 비교할 때 써요. 아이가 태어나면 그달부터 한 줄 더해요', list: 'household', fields: [
+    { f: 'from', label: '언제부터', t: 'month' }, { f: 'size', label: '몇 명', t: 'num' }],
+  add: (p) => ({ from: p.start, size: 4 }) },
   manualAssets: { title: '직접 입력 자산', hint: '집 시세, 우리사주처럼 뱅크샐러드에 안 잡히는 것', list: 'manualAssets', fields: [
     { f: 'name', label: '이름' }, { f: 'group', label: '구분' }, { f: 'amount', label: '금액 (만원)', t: 'num' }, { f: 'note', label: '메모' }],
   add: () => ({ name: '새 자산', group: '기타', amount: 0 }) },

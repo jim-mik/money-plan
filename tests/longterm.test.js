@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { longTerm } from '../js/longterm.js';
-import { compareToSurvey } from '../js/benchmark.js';
+import { compareToSurvey, sizeIn } from '../js/benchmark.js';
 import { planJudgment } from '../js/judge.js';
 import { project } from '../js/plan.js';
 import { demoPlan } from '../js/demo.js';
@@ -26,7 +26,7 @@ test('long-run debt: a bullet line never ends unless paid; paying it later costs
   assert.ok(extra.debtFree < now.debtFree && extra.interest < now.interest);
 });
 
-test('compare with the 4-person average by category name; gifts and insurance are left out', () => {
+test('compare with the survey average by category name; gifts and insurance are left out', () => {
   const row = (d, c1, amt) => ({ d, t: '', type: '지출', c1, c2: '', memo: '', amt, pay: '', src: 'ledger' });
   const tx = [row('2030-01-03', '식비', -1000000), row('2030-01-04', '생활용품', -600000), row('2030-01-05', '보험료', -300000), row('2030-01-06', '축하선물', -100000)];
   const c = compareToSurvey(tx, [], ['2030-01']);
@@ -36,6 +36,21 @@ test('compare with the 4-person average by category name; gifts and insurance ar
   assert.equal(by.goods.verdict, 'more');
   assert.equal(by.food.verdict, 'less');
   assert.equal(Math.round(c.leftOut.total), 40);
+  assert.equal(c.avg, 496.1); // no family size set: 4 people
+});
+
+test('family size per month mixes the survey averages', () => {
+  const household = [{ from: '2028-01', size: 2 }, { from: '2029-05', size: 3 }, { from: '2030-02', size: 4 }];
+  assert.equal(sizeIn(household, '2027-06'), 2);
+  assert.equal(sizeIn(household, '2030-01'), 3);
+  assert.equal(sizeIn(household, '2030-02'), 4);
+  assert.equal(sizeIn([], '2030-02'), 4);
+  assert.equal(sizeIn([{ from: '2030-01', size: 7 }], '2030-02'), 5);
+  const months = ['2030-01', '2030-02', '2030-03', '2030-04'];
+  const c = compareToSurvey([], [], months, household);
+  assert.deepEqual(c.sizes, [[4, 3], [3, 1]]);
+  assert.ok(Math.abs(c.avg - (396.0 + 3 * 496.1) / 4) < 1e-9);
+  assert.ok(Math.abs(c.rows.find((r) => r.id === 'edu').avg - (25.7 + 3 * 65.2) / 4) < 1e-9);
 });
 
 test('plan judgments speak about the year, the bonus and a bullet loan', () => {
