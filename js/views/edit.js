@@ -57,6 +57,7 @@ export const SECTIONS = {
   rules: { title: '분류 규칙', hint: '거래 내용으로 대출, 저축, 제외 등 정하기', list: 'rules', fields: [
     { f: 'match', label: '내용에 들어 있는 글자 (정규식 가능)' }, { f: 'pay', label: '결제수단에 들어 있는 글자' },
     { f: 'type', label: '타입 (지출, 수입, 이체)' }, { f: 'c1', label: '대분류' }, { f: 'c2', label: '소분류' },
+    { f: 'amt', label: '금액 (원, 이 금액만)', t: 'num' },
     { f: 'src', label: '어느 자료', t: 'sel', opts: () => [['', '모두'], ['banksalad', '뱅크샐러드'], ['ledger', '편한가계부']] },
     { f: 'group', label: '어디로', t: 'sel', opts: () => Object.entries(GROUP_NAMES) }, { f: 'label', label: '보여 줄 이름' }, { f: 'off', label: '끄기', t: 'bool' }],
   add: () => ({ id: uid('r'), match: '', group: 'ignore' }), order: true },

@@ -79,6 +79,10 @@ test('classify uses plan rules first, then defaults', () => {
   assert.equal(classify(x, []).group, 'transfer');
   assert.equal(classify(x, [{ match: '12345', group: 'loan', label: '주택담보대출' }]).label, '주택담보대출');
   assert.equal(classify({ ...x, c1: '식비', c2: '한식', memo: '식당' }).group, 'living');
+  const shop = { d: '2027-01-10', type: '지출', c1: '쇼핑', c2: '', memo: '쇼핑몰', amt: -500000, pay: '카드' };
+  const rule = [{ match: '쇼핑몰', amt: 500000, group: 'ignore', label: '돌려받은 물건' }];
+  assert.equal(classify(shop, rule).group, 'ignore');
+  assert.equal(classify({ ...shop, amt: -30000 }, rule).group, 'living');
   const bm = byMonth([x, { ...x, d: '2026-06-01' }], [{ match: '12345', group: 'loan', label: 'L' }]);
   assert.ok(Math.abs(bm.get('2026-05').loan.L - 123.4567) < 1e-9);
   assert.deepEqual(fullMonths([{ d: '2024-03-10' }, { d: '2024-04-05' }, { d: '2025-03-10' }], ['2024-03-10', '2025-03-10']), ['2024-04']);

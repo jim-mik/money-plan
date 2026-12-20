@@ -58,6 +58,8 @@ export function ruleMatches(r, x) {
   if (r.type && !new RegExp(`^(${r.type})$`).test(x.type)) return false;
   if (r.c1 && !hit(`^(${r.c1})$`, x.c1)) return false;
   if (r.c2 && !hit(`^(${r.c2})$`, x.c2)) return false;
+  // amt: one exact amount in won (either sign), for a single purchase that has no text of its own
+  if (r.amt != null && r.amt !== '' && Math.abs(x.amt) !== Math.abs(Number(r.amt))) return false;
   if (r.sign === '+' && x.amt < 0) return false;
   if (r.sign === '-' && x.amt > 0) return false;
   return true;
