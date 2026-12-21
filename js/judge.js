@@ -30,6 +30,11 @@ export function planJudgment(plan, proj, actual) {
     if (left.length) out.push({ tone: 'info', text: `계획에 넣지 않은 돈 (${leftOut}) 없이 맞추려면 한 달에 약 ${won(net / 12)}씩 줄여야 해요.` });
     else if (big && big.amount * 2 >= -net) out.push({ tone: 'info', text: `${josa(big.name, '이', '가')} 약 ${won(big.amount - net)} 이상이면 한 해가 맞아요. 아니면 한 달에 약 ${won(net / 12)}씩 줄이면 돼요.` });
     else out.push({ tone: 'info', text: `한 달에 약 ${won(net / 12)}씩 줄이면 한 해가 맞아요.` });
+    // living within the pay vs saving: loan principal and savings are what runs short
+    const principal = first12.reduce((a, r) => a + r.lines.filter((l) => l.group === 'loan').reduce((b, l) => b + (l.principal || 0), 0), 0);
+    const saved = first12.reduce((a, r) => a + r.saving, 0);
+    const life = net + principal + saved;
+    if (life >= 0 && principal + saved > 0) out.push({ tone: 'info', text: `생활비, 고정지출, 이자는 매달 수입으로 맞아요 (1년 약 ${won(life)} 남음). 모자란 돈은 대출 원금 ${won(principal)}과 저축 ${won(saved)}을 하느라 생겨요.` });
   } else {
     out.push({ tone: 'good', text: `${year}년 한 해로 보면 약 ${won(net)}이 남아요${left.length ? `. 계획에 넣지 않은 돈 (${leftOut})은 빼고 본 금액이에요` : ''}.` });
   }

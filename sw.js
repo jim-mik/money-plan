@@ -1,7 +1,7 @@
 // Offline support. App files: network first (so updates show up right away), cached copy when offline.
 // Only this app's own files are cached; family data stays in IndexedDB, never in this cache.
 
-const CACHE = 'money-plan-v8';
+const CACHE = 'money-plan-v9';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/util.js', './js/xlsx.js', './js/banksalad.js', './js/ledger.js', './js/unify.js', './js/recurring.js', './js/longterm.js', './js/benchmark.js', './js/judge.js', './js/windfall.js', './js/tx.js', './js/loans.js', './js/plan.js',

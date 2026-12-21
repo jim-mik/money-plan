@@ -76,3 +76,13 @@ test('money the plan leaves out: listed, split in order, and the judgment does n
   assert.ok(v.includes('보너스'), v);
   assert.ok(!v.includes('보너스가 약'), v);
 });
+
+test('a short year that only saves too much says so', () => {
+  const plan = demoPlan(new Date(2030, 0, 15));
+  plan.items.push({ id: 'big', group: 'saving', name: '저축 크게', amount: 200, when: 'monthly' });
+  const proj = project(plan);
+  const net = proj.rows.slice(0, 12).reduce((a, r) => a + r.regular, 0);
+  const v = planJudgment(plan, proj, null).map((x) => x.text);
+  if (net < 0) assert.ok(v.some((t) => t.startsWith('생활비, 고정지출, 이자는 매달 수입으로 맞아요')), v.join('\n'));
+  assert.ok(net < 0, String(net));
+});
