@@ -5,6 +5,7 @@ import { esc, uid, toast } from '../util.js';
 import { parseWhen, formatWhen, describeWhen, EVENT_KINDS } from '../plan.js';
 import { LOAN_TYPES } from '../loans.js';
 import { GROUP_NAMES } from '../tx.js';
+import { WINDFALL_KINDS } from '../windfall.js';
 
 const poolOpts = (blank = true) => (p) => [...(blank ? [['', '-']] : []), ...(p.pools || []).filter((x) => x.kind !== 'cash').map((x) => [x.id, x.name])];
 const loanOpts = (p) => [['', '-'], ...(p.loans || []).map((x) => [x.id, x.name])];
@@ -15,7 +16,7 @@ const ITEM_FIELDS = (extra = []) => [
   { f: 'name', label: '이름' }, { f: 'amount', label: '금액 (만원)', t: 'num' },
   { f: 'when', label: '언제', t: 'when' }, ...extra,
   { f: 'from', label: '시작 달', t: 'month' }, { f: 'to', label: '끝 달', t: 'month' },
-  { f: 'note', label: '메모' }, { f: 'off', label: '끄기', t: 'bool' },
+  { f: 'note', label: '메모' }, { f: 'off', label: '끄기 (계획에 넣지 않음)', t: 'bool' },
 ];
 
 export const SECTIONS = {
@@ -49,6 +50,10 @@ export const SECTIONS = {
   sub: { title: '보내는 순서', list: (p) => (p.sweep.targets ||= []), fields: [
     { f: 'pool', label: '통장', t: 'sel', opts: poolOpts() }, { f: 'loan', label: '또는 대출', t: 'sel', opts: loanOpts }, { f: 'upTo', label: '통장은 이 금액까지 (비우면 제한 없음)', t: 'num' }],
   add: () => ({ pool: '', loan: '' }), order: true } },
+  windfall: { title: '목돈 쓰는 순서', hint: '성과급처럼 계획에 넣지 않은 돈 (수입에서 끈 것)이 들어오면 쓰는 순서', list: 'windfall', fields: [
+    { f: 'name', label: '이름' }, { f: 'kind', label: '얼마나', t: 'sel', opts: () => Object.entries(WINDFALL_KINDS) },
+    { f: 'amount', label: '금액 (만원)', t: 'num', show: (r) => r.kind === 'amount' }, { f: 'note', label: '메모' }],
+  add: () => ({ id: uid('w'), name: '새 순서', kind: 'amount', amount: 0 }), order: true },
   goals: { title: '목표', hint: '비상금, 대출 다 갚기', list: 'goals', fields: [
     { f: 'name', label: '이름' }, { f: 'pool', label: '통장 잔액 목표', t: 'sel', opts: poolOpts() }, { f: 'loan', label: '또는 대출 0 목표', t: 'sel', opts: loanOpts },
     { f: 'target', label: '목표 금액 (만원)', t: 'num' }, { f: 'due', label: '언제까지', t: 'month' }, { f: 'note', label: '메모' }],

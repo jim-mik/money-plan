@@ -6,6 +6,7 @@ import { netBars, lines } from '../charts.js';
 import { planJudgment } from '../judge.js';
 import { recurring } from '../recurring.js';
 import { goalStatus } from '../plan.js';
+import { uncounted, splitWindfall } from '../windfall.js';
 
 export function render() {
   const plan = state.plan;
@@ -48,9 +49,30 @@ export function render() {
     h += '</div>';
   }
 
+  // money the plan leaves out, and the order to use it when it comes
+  const unc = uncounted(plan, Number(rows[0].ym.slice(0, 4)));
+  const steps = plan.windfall || [];
+  if (unc.length || steps.length) {
+    const gap = Math.max(0, -sum(first12, (r) => r.regular));
+    h += '<h2>목돈이 들어오면 <small>계획에 넣지 않은 돈</small></h2><div class="box">';
+    if (unc.length) h += `<div class="info">계획에 넣지 않은 돈: ${unc.map((u) => `${esc(u.name)} (예상 ${fmt(u.amount)}만)`).join(', ')}. 없어도 살 수 있게 계획하고, 들어오면 아래 순서로 써요.</div>`;
+    if (steps.length) {
+      const ex = unc[0]?.amount || 0;
+      const sp = splitWindfall(steps, ex, gap);
+      h += '<div class="list">' + sp.steps.map((s, k) => {
+        const sub = s.kind === 'gap' ? `올해 계획에서 모자란 돈 ${fmt(gap, { dec: 0 })}만` : s.kind === 'amount' ? `${fmt(s.need)}만까지` : '';
+        return `<div class="row"><span>${k + 1}. ${esc(s.name)}${sub ? ` <small>${sub}</small>` : ''}${s.note ? `<br><small>${esc(s.note)}</small>` : ''}</span><b>${ex ? `${fmt(s.use, { dec: 0 })}만` : ''}</b></div>`;
+      }).join('') + '</div>';
+      if (ex) h += `<div class="info">오른쪽 금액은 ${esc(unc[0].name)} ${fmt(ex)}만이 들어올 때예요.${sp.left > 0 ? ` 다 나누고 ${fmt(sp.left, { dec: 0 })}만이 남아요.` : ''}</div>`;
+    } else {
+      h += '<div class="info">쓰는 순서는 더보기 > 목돈 쓰는 순서에서 정해요.</div>';
+    }
+    h += '</div>';
+  }
+
   h += '<h2>달마다 남는 돈 <small>만원</small></h2>';
   h += netBars(labels, rows.map((r) => r.net));
-  h += '<div class="info">초록은 그달에 남는 돈, 빨강은 모자란 돈이에요. 모자란 달은 여유 자금에서 꺼내 쓰고, 성과급 같은 목돈이 들어오는 달에 다시 채워요.</div>';
+  h += '<div class="info">초록은 그달에 남는 돈, 빨강은 모자란 돈이에요. 모자란 달은 여유 자금에서 꺼내 쓰고, 계획에 넣은 목돈이 들어오는 달에 다시 채워요.</div>';
 
   const loanSeries = (plan.loans || []).filter((l) => !l.off && l.type !== 'annuity').map((l) => ({ name: l.name, values: rows.map((r) => r.loans[l.id]) }));
   const poolSeries = (plan.pools || []).filter((p) => p.kind === 'cash' || p.kind === 'emergency').map((p) => ({ name: p.name, values: rows.map((r) => r.pools[p.kind === 'cash' ? 'cash' : p.id]) }));

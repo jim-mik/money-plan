@@ -61,3 +61,18 @@ test('plan judgments speak about the year, the bonus and a bullet loan', () => {
   assert.equal(josa('성과급', '이', '가'), '성과급이');
   assert.equal(josa('보너스', '이', '가'), '보너스가');
 });
+
+test('money the plan leaves out: listed, split in order, and the judgment does not lean on it', async () => {
+  const { uncounted, splitWindfall } = await import('../js/windfall.js');
+  const plan = demoPlan(new Date(2030, 0, 15));
+  const year = Number(plan.start.slice(0, 4));
+  plan.items.push({ id: 'b', group: 'income', name: '보너스', amount: 0, when: { 4: 1000 }, off: true });
+  assert.deepEqual(uncounted(plan, year).map((x) => [x.name, x.amount]), [['보너스', 1000]]);
+  const sp = splitWindfall([{ name: 'a', kind: 'gap' }, { name: 'b', kind: 'amount', amount: 300 }, { name: 'c', kind: 'rest' }], 1000, 600);
+  assert.deepEqual(sp.steps.map((s) => s.use), [600, 300, 100]);
+  assert.equal(sp.left, 0);
+  assert.deepEqual(splitWindfall([{ name: 'a', kind: 'gap' }], 200, 600).steps[0].use, 200);
+  const v = planJudgment(plan, project(plan), null).map((x) => x.text).join(' ');
+  assert.ok(v.includes('보너스'), v);
+  assert.ok(!v.includes('보너스가 약'), v);
+});

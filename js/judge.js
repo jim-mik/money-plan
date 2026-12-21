@@ -1,8 +1,9 @@
 // Plain judgments about the plan, worked out from the projection and the history, for the 1년 계획 tab:
-// does the year add up, what bonus would make it add up, when cash runs short, what waiting to repay a
+// does the year add up (without the money the plan leaves out, such as a bonus), when cash runs short, what waiting to repay a
 // bullet loan costs, and whether the plan's spending matches what was really spent.
 
 import { yearlyAmount } from './plan.js';
+import { uncounted } from './windfall.js';
 import { groupTotal } from './tx.js';
 import { fmt, monthLabel, josa } from './util.js';
 
@@ -18,15 +19,19 @@ export function planJudgment(plan, proj, actual) {
   const year = rows[0].ym.slice(0, 4);
   const net = first12.reduce((a, r) => a + r.regular, 0);
 
-  // the year and the bonus it leans on
+  // the year, the lumps it counts on and the ones it leaves out (a bonus the family will not lean on)
   const lumps = (plan.items || []).filter((i) => i.group === 'income' && !i.off && (i.when ?? 'monthly') !== 'monthly')
-    .map((i) => ({ name: i.name, amount: yearlyAmount(i, Number(year)) })).sort((a, b) => b.amount - a.amount);
+    .map((i) => ({ name: i.name, amount: yearlyAmount(i, Number(year)) })).filter((x) => x.amount > 0).sort((a, b) => b.amount - a.amount);
+  const left = uncounted(plan, Number(year));
+  const leftOut = left.map((x) => x.name).join(', ');
   const big = lumps[0];
   if (net < 0) {
     out.push({ tone: 'warn', text: `${year}년 한 해로 보면 약 ${won(net)}이 모자라요${big ? ` (${big.name} ${won(big.amount)} 포함)` : ''}.` });
-    if (big && big.amount > 0) out.push({ tone: 'info', text: `${josa(big.name, '이', '가')} 약 ${won(big.amount - net)} 이상이면 한 해가 맞아요. 아니면 한 달에 약 ${won(net / 12)}씩 줄이면 돼요.` });
+    if (left.length) out.push({ tone: 'info', text: `계획에 넣지 않은 돈 (${leftOut}) 없이 맞추려면 한 달에 약 ${won(net / 12)}씩 줄여야 해요.` });
+    else if (big && big.amount * 2 >= -net) out.push({ tone: 'info', text: `${josa(big.name, '이', '가')} 약 ${won(big.amount - net)} 이상이면 한 해가 맞아요. 아니면 한 달에 약 ${won(net / 12)}씩 줄이면 돼요.` });
+    else out.push({ tone: 'info', text: `한 달에 약 ${won(net / 12)}씩 줄이면 한 해가 맞아요.` });
   } else {
-    out.push({ tone: 'good', text: `${year}년 한 해로 보면 약 ${won(net)}이 남아요.` });
+    out.push({ tone: 'good', text: `${year}년 한 해로 보면 약 ${won(net)}이 남아요${left.length ? `. 계획에 넣지 않은 돈 (${leftOut})은 빼고 본 금액이에요` : ''}.` });
   }
 
   const short = rows.filter((r) => r.cashEnd < 0);

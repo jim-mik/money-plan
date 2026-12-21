@@ -1,10 +1,10 @@
 // Offline support. App files: network first (so updates show up right away), cached copy when offline.
 // Only this app's own files are cached; family data stays in IndexedDB, never in this cache.
 
-const CACHE = 'money-plan-v7';
+const CACHE = 'money-plan-v8';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/app.js', './js/util.js', './js/xlsx.js', './js/banksalad.js', './js/ledger.js', './js/unify.js', './js/recurring.js', './js/longterm.js', './js/benchmark.js', './js/judge.js', './js/tx.js', './js/loans.js', './js/plan.js',
+  './js/app.js', './js/util.js', './js/xlsx.js', './js/banksalad.js', './js/ledger.js', './js/unify.js', './js/recurring.js', './js/longterm.js', './js/benchmark.js', './js/judge.js', './js/windfall.js', './js/tx.js', './js/loans.js', './js/plan.js',
   './js/crypt.js', './js/md.js', './js/db.js', './js/charts.js', './js/store.js', './js/demo.js', './js/starter.js',
   './js/views/month.js', './js/views/year.js', './js/views/loans.js', './js/views/spend.js', './js/views/assets.js',
   './js/views/guide.js', './js/views/settings.js', './js/views/edit.js', './js/views/welcome.js',
